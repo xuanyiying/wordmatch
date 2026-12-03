@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WordMatch · 配色方案对比 — 同一结构，四种气质</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap');
+
+/* 外壳固定：保证对比公平，只有陈列台内部随方案变色 */
+:root{
+  --shell:#F4F4F0; --shell-ink:#16241C; --shell-soft:#6B746C; --shell-line:#C9CEC7;
+  --serif:'Fraunces','Newsreader',Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue',sans-serif;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+
+/* A 冷纸标本 — 现行 semantic_ink.dart light */
+body[data-scheme="a"]{
+  --bg:#FAF9F4; --surface:#FFFFFF; --ink:#16241C; --inksoft:#596B5E;
+  --line:#CBD3C9; --accent:#C2472E; --accent-wash:#F7E9E3;
+  --root:#3F6FA8; --fresh:#2E6B57; --due:#B07A17; --matched:#F1F1EC; --matched-ink:#9AA49A;
+}
+/* B 夜读本 — 对应 semantic_ink.dart dark（已存在） */
+body[data-scheme="b"]{
+  --bg:#141A16; --surface:#1C241E; --ink:#E6EDE6; --inksoft:#9FB0A2;
+  --line:#35443A; --accent:#E07050; --accent-wash:#332019;
+  --root:#8FB8E8; --fresh:#5FB394; --due:#D6A243; --matched:#1B211C; --matched-ink:#6E7A70;
+}
+/* C 制图蓝 — 探索：语言学图纸 */
+body[data-scheme="c"]{
+  --bg:#E9EEF2; --surface:#FBFCFD; --ink:#16324A; --inksoft:#5A7488;
+  --line:#A9BCCB; --accent:#B4472C; --accent-wash:#F3E2DC;
+  --root:#1F6FA8; --fresh:#2E7D6B; --due:#A8811B; --matched:#E4EAEF; --matched-ink:#8EA1B0;
+}
+/* D 档案纸 — 探索：旧词卡档案 */
+body[data-scheme="d"]{
+  --bg:#EFE7D5; --surface:#FBF6E9; --ink:#2B2418; --inksoft:#6B5D45;
+  --line:#CBBE9F; --accent:#A63D2F; --accent-wash:#F0DED4;
+  --root:#7A5B2E; --fresh:#4A6B3F; --due:#9A6B1F; --matched:#E7DCC3; --matched-ink:#9C8D72;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--shell);color:var(--shell-ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;line-height:1.6}
+.wrap{max-width:1080px;margin:0 auto;padding:0 40px 100px}
+
+.masthead{border-top:3px solid var(--shell-ink);border-bottom:1px solid var(--shell-ink);padding:14px 0 12px;display:flex;justify-content:space-between;align-items:baseline;margin-bottom:44px}
+.masthead .word{font-family:var(--serif);font-size:22px;font-weight:600}
+.masthead .meta{font-size:12px;color:var(--shell-soft)}
+
+.lead{display:grid;grid-template-columns:1fr 1.6fr;gap:48px;align-items:end;margin-bottom:44px}
+.lead h1{font-family:var(--serif);font-size:52px;line-height:1.06;font-weight:500;letter-spacing:-.025em;margin:0}
+.lead h1 em{font-style:italic;color:#C2472E}
+.lead p{font-size:15px;color:var(--shell-soft);max-width:52ch;line-height:1.8;margin:0}
+.lead p b{color:var(--shell-ink);font-weight:600}
+
+/* scheme switcher */
+.switcher{border-top:1px solid var(--shell-line);padding-top:14px;margin-bottom:28px}
+.switcher .cap{font-size:11px;color:var(--shell-soft);margin-bottom:12px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--shell-line)}
+.tab{background:transparent;border:0;border-right:1px solid var(--shell-line);padding:14px 16px;cursor:pointer;text-align:left;font-family:var(--sans);color:var(--shell-soft);transition:background .18s,color .18s;position:relative}
+.tab:last-child{border-right:0}
+.tab.on{background:var(--shell-ink);color:var(--shell)}
+.tab .n{font-family:var(--mono);font-size:10px;opacity:.7}
+.tab .name{font-family:var(--serif);font-size:17px;font-weight:600;display:block;margin-top:4px;color:inherit}
+.tab.on .name{color:var(--shell)}
+.tab .en{font-size:10px;opacity:.75;display:block;margin-top:2px}
+
+/* 陈列台 */
+.stage{border:1px solid var(--shell-line);background:var(--bg);color:var(--ink);transition:background .3s,color .3s;overflow:hidden}
+.stage-head{padding:13px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--inksoft)}
+.stage-head b{font-family:var(--serif);font-size:14px;color:var(--ink);font-weight:600}
+.stage-head .state{font-family:var(--mono);font-size:10px;border:1px solid var(--line);padding:3px 8px}
+.stage-body{display:grid;grid-template-columns:1fr 1fr;gap:0;min-height:440px}
+
+.panel{padding:32px;border-right:1px solid var(--line)}
+.panel:last-child{border-right:0}
+.panel .cap{font-size:10px;color:var(--inksoft);margin-bottom:22px;letter-spacing:.02em}
+
+/* 标本卡 */
+.spec{border:1px solid var(--line);background:var(--surface);padding:24px 22px 20px;position:relative}
+.spec .tag{position:absolute;top:-1px;left:-1px;background:var(--ink);color:var(--bg);font-size:9px;padding:4px 9px}
+.spec .w{font-family:var(--serif);font-size:46px;font-weight:500;letter-spacing:-.03em;line-height:1;margin-top:14px}
+.spec .ipa{font-family:var(--mono);font-size:11px;color:var(--inksoft);margin-top:8px}
+.morpho{display:flex;border-top:1px solid var(--line);margin-top:20px;padding-top:10px}
+.morpho .s{flex:1;text-align:center}
+.morpho .s+.s{border-left:1px solid var(--line)}
+.morpho .f{font-size:12px;font-weight:600;color:var(--root)}
+.morpho .g{font-size:9px;color:var(--inksoft);margin-top:2px}
+.spec .def{font-size:13px;margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.spec .def i{font-family:var(--mono);font-size:9px;color:var(--accent);font-style:normal;margin-right:6px}
+
+/* 状态卡组 */
+.states{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.sc{border:1px solid var(--line);background:var(--surface);aspect-ratio:3/3.1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px}
+.sc .w{font-family:var(--serif);font-size:16px;font-weight:500;color:var(--ink)}
+.sc .m{font-size:8px;color:var(--root);border-top:1px solid var(--line);padding-top:4px;margin-top:5px;display:flex;gap:4px}
+.sc.sel{background:var(--accent-wash);border:2px solid var(--accent)}
+.sc.sel .m{color:var(--accent)}
+.sc.done{background:var(--matched);border-color:var(--line)}
+.sc.done .w{color:var(--matched-ink);text-decoration:line-through}
+.sc.done .m{display:none}
+.sc .lb{font-family:var(--mono);font-size:8px;color:var(--inksoft);margin-top:8px}
+
+/* 色板 */
+.swatches{display:flex;border:1px solid var(--line);margin-top:4px}
+.sw{flex:1;border-right:1px solid var(--line)}
+.sw:last-child{border-right:0}
+.sw .c{height:38px}
+.sw .r{font-size:9px;color:var(--inksoft);padding:6px 4px;text-align:center;line-height:1.3}
+.c-dot{display:inline-block;width:9px;height:9px;margin-right:4px;vertical-align:-1px}
+
+/* 描述 */
+.desc{margin-top:26px;border-top:1px solid var(--line);padding-top:16px;font-size:12px;color:var(--inksoft);line-height:1.8}
+.desc b{color:var(--ink)}
+.desc .row{display:flex;gap:10px;margin-bottom:8px}
+.desc .row span:first-child{font-family:var(--mono);font-size:10px;color:var(--accent);min-width:52px;padding-top:2px}
+
+/* 对比表 */
+.compare{margin-top:56px;border-top:1px solid var(--shell-ink);padding-top:16px}
+.compare h2{font-family:var(--serif);font-size:19px;font-weight:600;margin:0 0 20px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:13px 12px;border-bottom:1px solid var(--shell-line);vertical-align:top}
+th{font-size:10px;color:var(--shell-soft);font-weight:600;border-bottom:1px solid var(--shell-ink)}
+td:first-child{font-family:var(--serif);font-size:14px;font-weight:600;white-space:nowrap}
+.state-pill{font-size:10px;padding:2px 7px;border:1px solid var(--shell-line);white-space:nowrap}
+.state-pill.live{border-color:#2E6B57;color:#2E6B57}
+.state-pill.part{border-color:#B07A17;color:#B07A17}
+.state-pill.idea{border-color:var(--shell-soft);color:var(--shell-soft)}
+
+.note{margin-top:26px;font-size:12px;color:var(--shell-soft);line-height:1.8;border-left:2px solid var(--shell-line);padding-left:16px}
+.note b{color:var(--shell-ink)}
+
+@media(max-width:900px){
+  .wrap{padding:0 22px 70px}
+  .lead{grid-template-columns:1fr;gap:16px}
+  .lead h1{font-size:38px}
+  .tabs{grid-template-columns:repeat(2,1fr)}
+  .tab:nth-child(2){border-right:0}
+  .tab{border-bottom:1px solid var(--shell-line)}
+  .stage-body{grid-template-columns:1fr}
+  .panel{border-right:0;border-bottom:1px solid var(--line)}
+  table{font-size:11px}
+  th,td{padding:10px 7px}
+}
+</style>
+</head>
+<body data-scheme="a">
+<div class="wrap">
+
+  <div class="masthead">
+    <div class="word">WordMatch</div>
+    <div class="meta">配色方案对比 · 同一结构，四种气质</div>
+  </div>
+
+  <div class="lead">
+    <h1>结构不变，<br><em>气质</em>变。</h1>
+    <p>四套方案用的是同一张标本卡、同一套词根标注、同一组状态逻辑——只换色彩。
+      如果换掉配色后「颜色即信息」依然成立，说明色彩确实是语义而非装饰。
+      点下方切换，留意朱砂始终只出现在选中处，靛蓝始终只标词根。</p>
+  </div>
+
+  <div class="switcher">
+    <div class="cap">选择方案</div>
+    <div class="tabs">
+      <button class="tab on" data-s="a"><span class="n">A / 01</span><span class="name">冷纸标本</span><span class="en">现行 · light</span></button>
+      <button class="tab" data-s="b"><span class="n">B / 02</span><span class="name">夜读本</span><span class="en">已有 · dark</span></button>
+      <button class="tab" data-s="c"><span class="n">C / 03</span><span class="name">制图蓝</span><span class="en">探索 · 未落地</span></button>
+      <button class="tab" data-s="d"><span class="n">D / 04</span><span class="name">档案纸</span><span class="en">探索 · 未落地</span></button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="stage-head">
+      <b id="stageName">冷纸标本</b>
+      <span class="state" id="stageState">semantic_ink.dart · light</span>
+    </div>
+    <div class="stage-body">
+      <div class="panel">
+        <div class="cap">标本卡 · 首页 hero / 游戏词形卡共用</div>
+        <div class="spec">
+          <span class="tag">今日标本 01</span>
+          <div class="w">prediction</div>
+          <div class="ipa">/prɪˈdɪkʃən/</div>
+          <div class="morpho">
+            <div class="s"><div class="f">pre</div><div class="g">预先</div></div>
+            <div class="s"><div class="f">dict</div><div class="g">说</div></div>
+            <div class="s"><div class="f">ion</div><div class="g">名词</div></div>
+          </div>
+          <div class="def"><i>n.</i>预言，预测；推测</div>
+        </div>
+        <div class="states">
+          <div class="sc"><div class="w">unable</div><div class="m">un · able</div><div class="lb">idle</div></div>
+          <div class="sc sel"><div class="w">rebuild</div><div class="m">re · build</div><div class="lb">selected</div></div>
+          <div class="sc done"><div class="w">review</div><div class="lb">matched</div></div>
+        </div>
+        <div class="desc">
+          <div class="row"><span id="d1k">气质</span><span id="d1">冷绿灰的博物馆标本感，克制、精确。</span></div>
+          <div class="row"><span>强调</span><span id="d2">朱砂 #C2472E 只用于选中与动作，其余一律退让。</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="cap">语义色板 · 每个色位都有职责</div>
+        <div class="swatches">
+          <div class="sw"><div class="c" style="background:var(--bg)"></div><div class="r">台面</div></div>
+          <div class="sw"><div class="c" style="background:var(--surface)"></div><div class="r">卡底</div></div>
+          <div class="sw"><div class="c" style="background:var(--ink)"></div><div class="r">墨</div></div>
+          <div class="sw"><div class="c" style="background:var(--accent)"></div><div class="r">选中</div></div>
+          <div class="sw"><div class="c" style="background:var(--root)"></div><div class="r">词根</div></div>
+          <div class="sw"><div class="c" style="background:var(--due)"></div><div class="r">待复习</div></div>
+        </div>
+        <div class="desc">
+          <div class="row"><span>学习态</span><span><span class="c-dot" style="background:var(--fresh)"></span>新词　<span class="c-dot" style="background:var(--due)"></span>待复习　<span class="c-dot" style="background:var(--root)"></span>已掌握</span></div>
+          <div class="row"><span>结构</span><span>衬线大词 + 音标等宽 + 词根细线切分，四套完全一致。</span></div>
+          <div class="row"><span>状态</span><span>未选纸底 · 选中朱砂描边 · 已配褪色划除，无印章无粒子。</span></div>
+          <div class="row"><span>取舍</span><span id="d3">适合默认白天使用；颜色最安静，词根靛蓝最清晰。</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="compare">
+    <h2>四套并排 · 落地状态</h2>
+    <table>
+      <thead><tr><th>方案</th><th>台面 / 卡底</th><th>强调色</th><th>词根色</th><th>气质与适用</th><th>落地</th></tr></thead>
+      <tbody>
+        <tr><td>冷纸标本</td><td>#FAF9F4 / #FFFFFF</td><td>朱砂 #C2472E</td><td>靛蓝 #3F6FA8</td><td>博物馆标本感，白天默认</td><td><span class="state-pill live">现行 light</span></td></tr>
+        <tr><td>夜读本</td><td>#141A16 / #1C241E</td><td>暖朱 #E07050</td><td>浅靛 #8FB8E8</td><td>夜间低蓝光，卡浮于暗台面</td><td><span class="state-pill part">dark 已有</span></td></tr>
+        <tr><td>制图蓝</td><td>#E9EEF2 / #FBFCFD</td><td>锈红 #B4472C</td><td>图纸蓝 #1F6FA8</td><td>语言学图纸，词根像测量标注</td><td><span class="state-pill idea">探索</span></td></tr>
+        <tr><td>档案纸</td><td>#EFE7D5 / #FBF6E9</td><td>印章红 #A63D2F</td><td>棕褐 #7A5B2E</td><td>旧词卡档案袋，温暖但克制</td><td><span class="state-pill idea">探索</span></td></tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <b>关于落地：</b>A 就是 <b>semantic_ink.dart</b> 的明色；B 对应文件里已经写好的暗色变体，接一个主题开关即可用。
+      C、D 是纯探索，还没进代码——若选中，需要新增两套 SemanticInk token 并补对比度校验。
+      <b>但四套共用同一套 CardWidget / MorphologyAnnotation</b>，这正是「结构独立于皮肤」的证据，也和上一版批评的「三套换皮」划清界限：那时结构一样、语义色也乱变；现在结构一样、语义角色恒定。
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  var data={
+    a:{name:'冷纸标本',state:'semantic_ink.dart · light',d1:'冷绿灰的博物馆标本感，克制、精确。',d2:'朱砂 #C2472E 只用于选中与动作，其余一律退让。',d3:'适合默认白天使用；颜色最安静，词根靛蓝最清晰。'},
+    b:{name:'夜读本',state:'semantic_ink.dart · dark（已存在）',d1:'夜间低蓝光，深台面上纸卡浮起，对比来自明度而非发光。',d2:'暖朱 #E07050 在暗底上更柔，不刺眼，仍只标选中。',d3:'适合夜间背词；需注意浅靛词根在暗底上的对比度已达标。'},
+    c:{name:'制图蓝',state:'探索方向 · 未落地',d1:'冷蓝灰图纸感，词根拆解像工程测量标注，理性偏强。',d2:'锈红 #B4472C 与图纸蓝形成冷暖张力，只落在选中。',d3:'适合偏工具、偏数据气质的用户；需新增 token。'},
+    d:{name:'档案纸',state:'探索方向 · 未落地',d1:'旧词卡档案袋的温暖感，sepia 词根 + 印章红，克制不甜腻。',d2:'印章红 #A63D2F 借「盖章」语义，仍只用于选中与动作。',d3:'区别于通用暖奶油界面：语义来自档案管理，不是氛围色。'}
+  };
+  var tabs=document.querySelectorAll('.tab');
+  function apply(k){
+    document.body.setAttribute('data-scheme',k);
+    var d=data[k];
+    document.getElementById('stageName').textContent=d.name;
+    document.getElementById('stageState').textContent=d.state;
+    document.getElementById('d1').textContent=d.d1;
+    document.getElementById('d2').textContent=d.d2;
+    document.getElementById('d3').textContent=d.d3;
+    tabs.forEach(function(t){t.classList.toggle('on',t.dataset.s===k)});
+  }
+  tabs.forEach(function(t){t.addEventListener('click',function(){apply(t.dataset.s)})});
+})();
+</script>
+</body>
+</html>

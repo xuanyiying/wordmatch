@@ -216,6 +216,9 @@ class CardStateColors {
   final Color? badgeColor;
   final Color? badgeText;
 
+  /// 词根标注文字色（可选，向后兼容）。null 表示不绘制词根标注层。
+  final Color? morphologyColor;
+
   /// v2 装饰数据（可选，向后兼容）
   final CardDecorations? decorations;
 
@@ -234,6 +237,7 @@ class CardStateColors {
     this.textShadow,
     this.badgeColor,
     this.badgeText,
+    this.morphologyColor,
     this.decorations,
   });
 }

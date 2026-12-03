@@ -294,10 +294,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
               },
             ),
           ),
-          // 暗角叠加层
-          const Positioned.fill(
-            child: VignetteOverlay(color: Colors.black, intensity: 0.12),
-          ),
+          // 通透方向：移除黑色暗角——它会让淡青台面发灰，与「年轻通透」冲突。
           SafeArea(child: _buildBody(gameState, themeType)),
           // 匹配爆裂效果叠加层
           ..._burstEffects,

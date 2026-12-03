@@ -1,15 +1,15 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:wordmatch/core/theme/card_theme.dart';
 
-/// 游戏背景画笔：绘制主题化的大气浮游元素
-/// - Academic: 浮尘微粒 (向上缓慢漂浮的微小点)
-/// - Forest: 光斑散景 (缓慢漂移的柔光圆)
-/// - Space: 闪烁星场 (随机出现/消失的星点)
+/// 游戏背景画笔 —「果冻气泡」方向
+///
+/// 绘制静态极淡圆点网格，给通透台面一点结构感。
+/// 旧版按主题绘制浮尘 / 光斑 / 星场的氛围动效已移除——那些是装饰不是信息。
+/// [themeType] 与 [animationValue] 参数保留以兼容调用方，但不再影响绘制。
 class GameBackgroundPainter extends CustomPainter {
   final CardThemeType themeType;
   final Color elementColor;
-  final double animationValue; // 0→1 continuous
+  final double animationValue; // 保留兼容，不再参与绘制
 
   GameBackgroundPainter({
     required this.themeType,
@@ -19,101 +19,28 @@ class GameBackgroundPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    switch (themeType) {
-      case CardThemeType.academic:
-        _drawDustMotes(canvas, size);
-        break;
-      case CardThemeType.forest:
-        _drawBokeh(canvas, size);
-        break;
-      case CardThemeType.space:
-        _drawStarField(canvas, size);
-        break;
-    }
+    // 「果冻气泡」方向：三种旧主题统一为静态极淡圆点网格（通透台面）。
+    // 不再有浮尘 / 光斑 / 星场的氛围动效——那些是装饰，不是信息。
+    _drawDotGrid(canvas, size);
   }
 
-  void _drawDustMotes(Canvas canvas, Size size) {
-    final rand = Random(42); // fixed seed for consistency
-    final paint = Paint()..style = PaintingStyle.fill;
-
-    for (var i = 0; i < 12; i++) {
-      final baseX = rand.nextDouble() * size.width;
-      final baseY = rand.nextDouble() * size.height;
-      // Slowly drift upward and wrap around
-      final t = (animationValue + i * 0.08) % 1.0;
-      final y = (baseY - t * size.height * 0.3) % size.height;
-      final x = baseX + sin(t * pi * 2) * 5;
-      final opacity = 0.06 + sin(t * pi) * 0.04;
-      final r = 0.8 + rand.nextDouble() * 1.2;
-
-      paint.color = elementColor.withValues(alpha: opacity.clamp(0.0, 0.15));
-      canvas.drawCircle(Offset(x, y), r, paint);
-    }
-  }
-
-  void _drawBokeh(Canvas canvas, Size size) {
-    final rand = Random(42);
+  /// 极淡圆点网格：18px 间距、1px 点，仅给淡青台面一点结构感。
+  void _drawDotGrid(Canvas canvas, Size size) {
+    const spacing = 18.0;
     final paint = Paint()
       ..style = PaintingStyle.fill
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
-
-    for (var i = 0; i < 10; i++) {
-      final baseX = rand.nextDouble() * size.width;
-      final baseY = rand.nextDouble() * size.height;
-      final t = (animationValue + i * 0.1) % 1.0;
-      // Gentle drift with sway
-      final x = baseX + sin(t * pi * 2 + i) * 15;
-      final y = baseY + cos(t * pi * 1.5 + i * 0.7) * 10;
-      final opacity = 0.04 + sin(t * pi) * 0.06;
-      final r = 3.0 + rand.nextDouble() * 5.0;
-
-      paint.color = elementColor.withValues(alpha: opacity.clamp(0.0, 0.12));
-      canvas.drawCircle(Offset(x, y), r, paint);
-    }
-  }
-
-  void _drawStarField(Canvas canvas, Size size) {
-    final rand = Random(42);
-    final paint = Paint()..style = PaintingStyle.fill;
-
-    for (var i = 0; i < 15; i++) {
-      final baseX = rand.nextDouble() * size.width;
-      final baseY = rand.nextDouble() * size.height;
-      // Twinkle: appear and fade
-      final phase = (animationValue * 2 + i * 0.13) % 1.0;
-      final opacity = phase < 0.5
-          ? phase * 2 * 0.12 // fade in
-          : (1.0 - phase) * 2 * 0.12; // fade out
-      final r = 0.5 + rand.nextDouble() * 1.5;
-
-      paint.color = elementColor.withValues(alpha: opacity.clamp(0.0, 0.15));
-      canvas.drawCircle(Offset(baseX, baseY), r, paint);
-
-      // Larger stars get a cross-spike
-      if (r > 1.2) {
-        paint.strokeWidth = 0.3;
-        paint.style = PaintingStyle.stroke;
-        paint.color =
-            elementColor.withValues(alpha: (opacity * 0.5).clamp(0.0, 0.1));
-        final spikeLen = r * 3;
-        canvas.drawLine(
-          Offset(baseX - spikeLen, baseY),
-          Offset(baseX + spikeLen, baseY),
-          paint,
-        );
-        canvas.drawLine(
-          Offset(baseX, baseY - spikeLen),
-          Offset(baseX, baseY + spikeLen),
-          paint,
-        );
-        paint.style = PaintingStyle.fill;
+      ..color = elementColor.withValues(alpha: 0.07);
+    for (var x = spacing / 2; x < size.width; x += spacing) {
+      for (var y = spacing / 2; y < size.height; y += spacing) {
+        canvas.drawCircle(Offset(x, y), 1, paint);
       }
     }
   }
 
   @override
   bool shouldRepaint(covariant GameBackgroundPainter old) {
-    return animationValue != old.animationValue;
+    // 圆点网格是静态的，不再随动画值重绘。
+    return false;
   }
 }
 

@@ -1,15 +1,25 @@
 /// 词根拆解结果
+///
+/// prefix/root/suffix 是形态三段，prefixMeaning/rootMeaning/suffixMeaning
+/// 是各段对应的中文义，供卡片上的「词根标本」标注逐段展示。
+/// [meaning] 保留为三段含义的合并串，向后兼容既有调用方。
 class RootBreakdown {
   final String prefix;
   final String root;
   final String suffix;
   final String meaning;
+  final String prefixMeaning;
+  final String rootMeaning;
+  final String suffixMeaning;
 
   const RootBreakdown({
     this.prefix = '',
     this.root = '',
     this.suffix = '',
     this.meaning = '',
+    this.prefixMeaning = '',
+    this.rootMeaning = '',
+    this.suffixMeaning = '',
   });
 
   bool get isValid => root.isNotEmpty || prefix.isNotEmpty || suffix.isNotEmpty;
@@ -344,6 +354,9 @@ class RootEngine {
       root: matchedRoot,
       suffix: suffix,
       meaning: meaningParts.join(' + '),
+      prefixMeaning: prefixMeaning,
+      rootMeaning: rootMeaning,
+      suffixMeaning: suffixMeaning,
     );
   }
 }

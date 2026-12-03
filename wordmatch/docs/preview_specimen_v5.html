@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WordMatch · 词根标本 — 设计主张原型</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap');
+
+:root{
+  --paper:#FAF9F4; --raised:#FFFFFF; --ink:#16241C; --ink-soft:#596B5E;
+  --hairline:#CBD3C9; --hairline-strong:#9FAD9F;
+  --vermilion:#C2472E; --vermilion-wash:#F7E9E3;
+  --matched-surface:#F1F1EC; --matched-ink:#9AA49A;
+  --pine:#2E6B57; --ochre:#B07A17; --indigo:#3F6FA8;
+  --stage-top:#F3F2EC; --stage-bottom:#E7E9E0;
+  --serif:'Fraunces','Newsreader',Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue',sans-serif;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper); color:var(--ink); font-family:var(--sans);
+  -webkit-font-smoothing:antialiased; line-height:1.6;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:0 40px 120px}
+
+/* ---------- masthead ---------- */
+.masthead{border-top:3px solid var(--ink);border-bottom:1px solid var(--ink);padding:14px 0 12px;display:flex;justify-content:space-between;align-items:baseline;margin-bottom:52px}
+.masthead .word{font-family:var(--serif);font-size:22px;font-weight:600;letter-spacing:-.01em}
+.masthead .meta{font-size:12px;color:var(--ink-soft);letter-spacing:.02em}
+
+/* ---------- lead ---------- */
+.lead{display:grid;grid-template-columns:1fr 1.5fr;gap:48px;align-items:end;margin-bottom:72px}
+.lead h1{font-family:var(--serif);font-size:60px;line-height:1.04;font-weight:500;letter-spacing:-.025em;margin:0}
+.lead h1 em{font-style:italic;color:var(--vermilion)}
+.lead .thesis{font-size:16px;color:var(--ink-soft);max-width:46ch;line-height:1.75}
+.lead .thesis b{color:var(--ink);font-weight:600}
+
+/* ---------- section frame ---------- */
+.section{border-top:1px solid var(--hairline-strong);padding-top:16px;margin-bottom:56px}
+.sec-head{display:flex;gap:16px;align-items:baseline;margin-bottom:28px}
+.sec-num{font-family:var(--mono);font-size:11px;color:var(--vermilion)}
+.sec-title{font-family:var(--serif);font-size:15px;font-weight:600;letter-spacing:.01em}
+.sec-note{font-size:12px;color:var(--ink-soft);margin-left:auto}
+
+/* ---------- palette ---------- */
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:0;border:1px solid var(--hairline)}
+.sw{border-right:1px solid var(--hairline);padding:0}
+.sw:last-child{border-right:0}
+.sw .chip{height:74px}
+.sw .body{padding:10px 11px 12px}
+.sw .role{font-size:12px;font-weight:600;line-height:1.3}
+.sw .hex{font-family:var(--mono);font-size:10px;color:var(--ink-soft);margin-top:5px}
+.sw .use{font-size:10.5px;color:var(--ink-soft);margin-top:6px;line-height:1.4}
+
+/* ---------- type ---------- */
+.type-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:0;border:1px solid var(--hairline)}
+.type-cell{padding:26px 28px;border-right:1px solid var(--hairline)}
+.type-cell:last-child{border-right:0}
+.type-cell .cap{font-size:11px;color:var(--ink-soft);margin-bottom:14px}
+.type-specimen{font-family:var(--serif);font-size:52px;font-weight:500;letter-spacing:-.02em;line-height:1.05;font-variation-settings:'opsz' 120}
+.type-specimen .opt{font-style:italic;color:var(--vermilion)}
+.type-sentence{font-family:'Newsreader',Georgia,serif;font-size:19px;line-height:1.6}
+.type-ipa{font-family:var(--mono);font-size:13px;color:var(--ink-soft);margin-top:14px}
+.type-ui{font-family:var(--sans);font-size:14px;line-height:1.7;color:var(--ink-soft)}
+
+/* ---------- specimen card ---------- */
+.specimen-row{display:grid;grid-template-columns:340px 1fr;gap:56px;align-items:center}
+.spec-card{background:var(--raised);border:1px solid var(--hairline-strong);padding:30px 28px 24px;position:relative}
+.spec-card .tag{position:absolute;top:-1px;left:-1px;font-size:10px;letter-spacing:.04em;background:var(--ink);color:var(--paper);padding:4px 9px}
+.spec-card .bigword{font-family:var(--serif);font-size:58px;font-weight:500;line-height:1;letter-spacing:-.03em;margin-top:18px}
+.spec-card .ipa{font-family:var(--mono);font-size:12px;color:var(--ink-soft);margin-top:10px}
+.morpho{display:flex;align-items:flex-start;gap:0;margin-top:24px;border-top:1px solid var(--hairline);padding-top:12px}
+.morpho .seg{text-align:center;padding:0 12px}
+.morpho .seg:first-child{padding-left:0}
+.morpho .seg + .seg{border-left:1px solid var(--hairline)}
+.morpho .form{font-family:var(--sans);font-size:13px;font-weight:600;color:var(--indigo)}
+.morpho .gloss{font-size:10.5px;color:var(--ink-soft);margin-top:3px}
+.morpho .pos{border-left:1px solid var(--hairline)}
+.spec-card .def{font-size:14px;margin-top:20px;border-top:1px solid var(--hairline);padding-top:14px}
+.spec-card .def .speech{font-family:var(--mono);font-size:10px;color:var(--vermilion);margin-right:8px}
+.anno{font-size:13px;color:var(--ink-soft);line-height:1.9}
+.anno dl{margin:0;display:grid;grid-template-columns:88px 1fr;gap:6px 16px}
+.anno dt{font-family:var(--mono);font-size:11px;color:var(--indigo)}
+.anno dd{margin:0}
+
+/* ---------- screens ---------- */
+.screens{display:flex;gap:48px;flex-wrap:wrap;justify-content:flex-start}
+.phone{width:352px;flex:0 0 352px}
+.phone-label{font-size:11px;color:var(--ink-soft);margin-bottom:12px;display:flex;justify-content:space-between}
+.phone-label b{color:var(--ink);font-weight:600}
+.device{border:1px solid var(--hairline-strong);border-radius:30px;padding:9px;background:var(--raised)}
+.screen{background:var(--paper);border-radius:23px;overflow:hidden;height:700px;position:relative;display:flex;flex-direction:column}
+.status{font-size:10px;color:var(--ink-soft);display:flex;justify-content:space-between;padding:12px 18px 4px;font-family:var(--mono)}
+.appbar{display:flex;justify-content:space-between;align-items:center;padding:12px 20px 14px;border-bottom:1px solid var(--hairline)}
+.appbar .brand{font-family:var(--serif);font-size:15px;font-weight:600}
+.appbar .dot{width:7px;height:7px;background:var(--vermilion);border-radius:50%}
+.appbar .r{font-size:10px;color:var(--ink-soft);display:flex;align-items:center;gap:8px}
+
+/* home hero card */
+.home-body{padding:20px;flex:1;overflow:hidden}
+.hero-tag{font-size:10px;letter-spacing:.03em;color:var(--ink-soft);display:flex;justify-content:space-between;margin-bottom:10px}
+.hero-card{background:var(--raised);border:1px solid var(--hairline-strong);padding:22px 20px 18px}
+.hero-card .hw{font-family:var(--serif);font-size:44px;font-weight:500;letter-spacing:-.03em;line-height:1}
+.hero-card .hi{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-top:8px}
+.hero-card .hm{display:flex;border-top:1px solid var(--hairline);margin-top:18px;padding-top:10px}
+.hero-card .hm .s{flex:1;text-align:center}
+.hero-card .hm .s + .s{border-left:1px solid var(--hairline)}
+.hero-card .hm .f{font-size:11px;font-weight:600;color:var(--indigo)}
+.hero-card .hm .g{font-size:9px;color:var(--ink-soft);margin-top:2px}
+.hero-card .hd{font-size:12.5px;margin-top:16px;border-top:1px solid var(--hairline);padding-top:12px}
+.hero-card .hd .sp{font-family:var(--mono);font-size:9px;color:var(--vermilion);margin-right:6px}
+.curve{margin-top:18px;border:1px solid var(--hairline);padding:12px 14px 8px;background:var(--raised)}
+.curve .ct{font-size:10px;color:var(--ink-soft);display:flex;justify-content:space-between;margin-bottom:4px}
+.curve .ct b{color:var(--indigo);font-weight:600}
+.curve svg{display:block;width:100%;height:52px}
+.plan{margin-top:22px}
+.plan .ptitle{font-family:var(--serif);font-size:14px;font-weight:600;padding-bottom:8px;border-bottom:1px solid var(--ink);margin-bottom:2px}
+.plan-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--hairline);font-size:12.5px}
+.plan-row .mark{width:8px;height:8px;flex:0 0 8px}
+.plan-row .lbl{flex:1}
+.plan-row .cnt{font-family:var(--mono);font-size:13px;color:var(--ink)}
+.plan-row .go{font-size:10.5px;color:var(--vermilion);border:1px solid var(--vermilion);padding:3px 8px}
+.streak{margin-top:18px;font-size:11px;color:var(--ink-soft);display:flex;align-items:center;gap:8px}
+.streak .bar{height:1px;flex:1;background:var(--hairline)}
+
+/* game screen */
+.game-head{padding:14px 18px 12px;border-bottom:1px solid var(--hairline)}
+.game-head .top{display:flex;justify-content:space-between;align-items:baseline}
+.game-head .ttl{font-family:var(--serif);font-size:17px;font-weight:600}
+.game-head .prog{font-family:var(--mono);font-size:11px;color:var(--ink-soft)}
+.game-head .prog b{color:var(--vermilion);font-weight:600}
+.meter{height:2px;background:var(--hairline);margin-top:10px}
+.meter i{display:block;height:100%;width:25%;background:var(--ink);transition:width .35s}
+.grid{padding:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:9px;flex:1;align-content:start}
+.card{
+  aspect-ratio:3/3.6;background:var(--raised);border:1px solid var(--hairline);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;user-select:none;padding:4px;transition:background .18s,border-color .18s,opacity .18s;
+  position:relative;text-align:center;
+}
+.card .w{font-family:var(--serif);font-size:14px;font-weight:500;line-height:1.1;color:var(--ink)}
+.card .b{font-family:var(--sans);font-size:11.5px;color:var(--ink-soft);line-height:1.3}
+.card .m{display:flex;border-top:1px solid var(--hairline);margin-top:5px;padding-top:4px;width:100%;justify-content:center}
+.card .m span{font-size:7px;font-weight:600;color:var(--indigo);padding:0 3px}
+.card .m span + span{border-left:1px solid var(--hairline)}
+.card.sel{background:var(--vermilion-wash);border:2px solid var(--vermilion)}
+.card.sel .w,.card.sel .b{color:var(--ink)}
+.card.sel .m span{color:var(--vermilion)}
+.card.matched{background:var(--matched-surface);opacity:.6;border-color:var(--hairline)}
+.card.matched .w,.card.matched .b{color:var(--matched-ink);text-decoration:line-through}
+.card.matched .m{display:none}
+.card.shake{animation:sh .3s}
+@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.game-foot{padding:12px 18px 16px;border-top:1px solid var(--hairline);display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--ink-soft)}
+.reset{font-size:10.5px;color:var(--vermilion);border:1px solid var(--vermilion);padding:5px 12px;background:transparent;cursor:pointer;font-family:var(--sans)}
+
+.footer{border-top:1px solid var(--ink);padding-top:16px;margin-top:24px;display:flex;justify-content:space-between;font-size:11px;color:var(--ink-soft)}
+.footer b{color:var(--ink);font-weight:600}
+
+@media(max-width:900px){
+  .wrap{padding:0 24px 80px}
+  .lead{grid-template-columns:1fr;gap:20px}
+  .lead h1{font-size:42px}
+  .swatches{grid-template-columns:repeat(3,1fr)}
+  .sw:nth-child(3){border-right:0}
+  .sw{border-bottom:1px solid var(--hairline)}
+  .type-grid{grid-template-columns:1fr}
+  .type-cell{border-right:0;border-bottom:1px solid var(--hairline)}
+  .specimen-row{grid-template-columns:1fr;gap:32px}
+}
+@media(max-width:420px){
+  .wrap{padding:0 16px 60px}
+  .phone{width:100%;flex-basis:100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div class="word">WordMatch</div>
+    <div class="meta">词根标本 · 设计主张原型 · Vol. 01</div>
+  </div>
+
+  <div class="lead">
+    <h1>词是<em>标本</em>，<br>不是贴纸。</h1>
+    <div class="thesis">
+      词根引擎、词网络、遗忘曲线是这个产品真正独有的东西，旧皮肤却一个都没用上。
+      这一版让它们长成界面本身：<b>颜色只编码状态</b>，<b>衬线只服务单词</b>，
+      <b>每一条细线都在切分一个真实的构词成分</b>。换掉词库，这套视觉不再成立——这正是它该有的样子。
+    </div>
+  </div>
+
+  <!-- 01 色彩 -->
+  <section class="section">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <span class="sec-title">色彩</span>
+      <span class="sec-note">颜色即信息 · 朱砂是唯一强调</span>
+    </div>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:#FAF9F4"></div><div class="body"><div class="role">纸白</div><div class="hex">#FAF9F4</div><div class="use">台面与卡底</div></div></div>
+      <div class="sw"><div class="chip" style="background:#16241C"></div><div class="body"><div class="role">松墨</div><div class="hex">#16241C</div><div class="use">单词与正文</div></div></div>
+      <div class="sw"><div class="chip" style="background:#CBD3C9"></div><div class="body"><div class="role">切分线</div><div class="hex">#CBD3C9</div><div class="use">词根分隔 · 边框</div></div></div>
+      <div class="sw"><div class="chip" style="background:#C2472E"></div><div class="body"><div class="role">朱砂</div><div class="hex">#C2472E</div><div class="use">选中 · 唯一动作色</div></div></div>
+      <div class="sw"><div class="chip" style="background:#2E6B57"></div><div class="body"><div class="role">松绿</div><div class="hex">#2E6B57</div><div class="use">新词</div></div></div>
+      <div class="sw"><div class="chip" style="background:#B07A17"></div><div class="body"><div class="role">赭黄</div><div class="hex">#B07A17</div><div class="use">待复习</div></div></div>
+    </div>
+    <div style="display:flex;gap:24px;margin-top:14px;font-size:11px;color:var(--ink-soft)">
+      <span><span style="display:inline-block;width:8px;height:8px;background:var(--indigo);margin-right:5px"></span>靛蓝 #3F6FA8 · 已掌握 / 词根标注</span>
+      <span>配对的两张卡靠字形与词根标注区分，不靠颜色。</span>
+    </div>
+  </section>
+
+  <!-- 02 字形 -->
+  <section class="section">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <span class="sec-title">字形</span>
+      <span class="sec-note">两种字体，角色分明</span>
+    </div>
+    <div class="type-grid">
+      <div class="type-cell">
+        <div class="cap">Fraunces · 可变光学尺寸 · 单词与标题</div>
+        <div class="type-specimen">Prediction<span class="opt">.</span></div>
+        <div class="type-ipa">/prɪˈdɪkʃən/ — 衬线在这里不是装饰，它让单词成为被观察的对象</div>
+      </div>
+      <div class="type-cell">
+        <div class="cap">Newsreader + 系统无衬线 · 例句与界面</div>
+        <div class="type-sentence">Beauty is ephemeral,<br>but memory endures.</div>
+        <div class="type-ui" style="margin-top:16px">界面文字退回系统无衬线，安静退居第二层。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 标本卡组件 -->
+  <section class="section">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <span class="sec-title">标本卡</span>
+      <span class="sec-note">首页与游戏卡共用的一套构词标注</span>
+    </div>
+    <div class="specimen-row">
+      <div class="spec-card">
+        <span class="tag">今日标本 01</span>
+        <div class="bigword">prediction</div>
+        <div class="ipa">/prɪˈdɪkʃən/</div>
+        <div class="morpho">
+          <div class="seg"><div class="form">pre</div><div class="gloss">预先</div></div>
+          <div class="seg"><div class="form">dict</div><div class="gloss">说</div></div>
+          <div class="seg"><div class="form">ion</div><div class="gloss">名词</div></div>
+        </div>
+        <div class="def"><span class="speech">n.</span>预言，预测；推测</div>
+      </div>
+      <div class="anno">
+        <dl>
+          <dt>细线</dt><dd>只用于切开前缀、词根、后缀。不是分栏装饰，每一条线对应一个真实构词成分。</dd>
+          <dt>靛蓝</dt><dd>只标词根形态与已掌握状态。它出现一次就代表一次语义，不做氛围色。</dd>
+          <dt>曲线</dt><dd>右下角的记忆曲线来自 SM-2 复习记录，画的是这个词的遗忘衰减，不是通用图表。</dd>
+          <dt>衬线</dt><dd>整张卡只在这一处用力——大号衬线单词。其余元素一律安静。</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 界面 -->
+  <section class="section">
+    <div class="sec-head">
+      <span class="sec-num">04</span>
+      <span class="sec-title">界面</span>
+      <span class="sec-note">游戏页卡片可点击 · 体验三态语义</span>
+    </div>
+    <div class="screens">
+
+      <!-- 首页 -->
+      <div class="phone">
+        <div class="phone-label"><b>首页</b><span>今日标本取代数字看板</span></div>
+        <div class="device"><div class="screen">
+          <div class="status"><span>21:36</span><span>高考词汇 · 3500词</span></div>
+          <div class="appbar">
+            <div class="brand">WordMatch</div>
+            <div class="r"><span class="dot"></span><span>第 23 天</span></div>
+          </div>
+          <div class="home-body">
+            <div class="hero-tag"><span>今日标本</span><span>01 / 20</span></div>
+            <div class="hero-card">
+              <div class="hw">prediction</div>
+              <div class="hi">/prɪˈdɪkʃən/</div>
+              <div class="hm">
+                <div class="s"><div class="f">pre</div><div class="g">预先</div></div>
+                <div class="s"><div class="f">dict</div><div class="g">说</div></div>
+                <div class="s"><div class="f">ion</div><div class="g">名词</div></div>
+              </div>
+              <div class="hd"><span class="sp">n.</span>预言，预测；推测</div>
+            </div>
+            <div class="curve">
+              <div class="ct"><span>记忆曲线 · 第 3 次复习</span><b>稳固度 78%</b></div>
+              <svg viewBox="0 0 300 52" preserveAspectRatio="none">
+                <line x1="0" y1="48" x2="300" y2="48" stroke="#CBD3C9" stroke-width="1"/>
+                <path d="M0,8 C40,30 70,38 110,41 C150,44 200,45 300,46" fill="none" stroke="#3F6FA8" stroke-width="1.5"/>
+                <circle cx="0" cy="8" r="2.5" fill="#3F6FA8"/>
+                <circle cx="110" cy="41" r="2.5" fill="#3F6FA8"/>
+                <circle cx="205" cy="45" r="2.5" fill="#3F6FA8"/>
+                <text x="0" y="51" font-size="7" fill="#596B5E">今天</text>
+                <text x="100" y="51" font-size="7" fill="#596B5E">D2</text>
+                <text x="196" y="51" font-size="7" fill="#596B5E">D7</text>
+              </svg>
+            </div>
+            <div class="plan">
+              <div class="ptitle">今日计划</div>
+              <div class="plan-row"><span class="mark" style="background:var(--pine)"></span><span class="lbl">新词</span><span class="cnt">20</span><span class="go">开始</span></div>
+              <div class="plan-row"><span class="mark" style="background:var(--ochre)"></span><span class="lbl">复习</span><span class="cnt">15</span><span class="go">开始</span></div>
+              <div class="plan-row"><span class="mark" style="background:var(--vermilion)"></span><span class="lbl">消消乐</span><span class="cnt">3 局</span><span class="go">开始</span></div>
+            </div>
+            <div class="streak"><span>连续 7 天</span><span class="bar"></span><span>高考词汇 · 3500 词</span></div>
+          </div>
+        </div></div>
+      </div>
+
+      <!-- 游戏页 -->
+      <div class="phone">
+        <div class="phone-label"><b>游戏页</b><span>点两张卡体验配对</span></div>
+        <div class="device"><div class="screen" style="background:linear-gradient(180deg,var(--stage-top),var(--stage-bottom))">
+          <div class="status"><span>21:36</span><span>4 对 / 8 对</span></div>
+          <div class="game-head">
+            <div class="top"><span class="ttl">消消乐 · 第 3 局</span><span class="prog"><b id="done">4</b> / 8 对</span></div>
+            <div class="meter"><i id="meter"></i></div>
+          </div>
+          <div class="grid" id="grid">
+            <!-- 词形卡 -->
+            <div class="card" data-pair="predict"><div class="w">predict</div><div class="m"><span>pre</span><span>dict</span></div></div>
+            <div class="card" data-pair="unable"><div class="w">unable</div><div class="m"><span>un</span><span>able</span></div></div>
+            <div class="card" data-pair="rebuild"><div class="w">rebuild</div><div class="m"><span>re</span><span>build</span></div></div>
+            <div class="card" data-pair="review"><div class="w">review</div><div class="m"><span>re</span><span>view</span></div></div>
+            <!-- 释义卡 -->
+            <div class="card" data-pair="rebuild"><div class="b">重建</div></div>
+            <div class="card" data-pair="review"><div class="b">复习</div></div>
+            <div class="card" data-pair="predict"><div class="b">预测</div></div>
+            <div class="card" data-pair="unable"><div class="b">不能够</div></div>
+            <!-- 第二组 -->
+            <div class="card" data-pair="durable"><div class="w">durable</div><div class="m"><span>dur</span><span>able</span></div></div>
+            <div class="card" data-pair="durable"><div class="b">持久的</div></div>
+            <div class="card matched" data-pair="preview"><div class="w">preview</div></div>
+            <div class="card matched" data-pair="preview"><div class="b">预览</div></div>
+            <div class="card matched" data-pair="reset"><div class="w">reset</div></div>
+            <div class="card matched" data-pair="reset"><div class="b">重置</div></div>
+            <div class="card matched" data-pair="retell"><div class="w">retell</div></div>
+            <div class="card matched" data-pair="retell"><div class="b">复述</div></div>
+          </div>
+          <div class="game-foot"><span>配对的两张卡：词形用衬线 + 词根，释义用中文</span><button class="reset" id="reset">重置</button></div>
+        </div></div>
+      </div>
+
+    </div>
+    <div class="footer">
+      <span><b>WordMatch</b> · 语义标本系统</span>
+      <span>冷纸白 · 深墨 · 朱砂 · 词根标注</span>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  var grid=document.getElementById('grid');
+  var done=document.getElementById('done');
+  var meter=document.getElementById('meter');
+  var first=null, lock=false;
+  function pairCount(){return grid.querySelectorAll('.card.matched').length/2}
+  function sync(){done.textContent=pairCount();meter.style.width=(pairCount()/8*100)+'%'}
+  grid.addEventListener('click',function(e){
+    var c=e.target.closest('.card'); if(!c||lock) return;
+    if(c.classList.contains('matched')) return;
+    if(!first){first=c;c.classList.add('sel');return}
+    if(first===c){c.classList.remove('sel');first=null;return}
+    if(first.dataset.pair===c.dataset.pair){
+      first.classList.remove('sel');c.classList.remove('sel');
+      first.classList.add('matched');c.classList.add('matched');
+      first=null;sync();
+    }else{
+      var a=first,b=c;lock=true;
+      a.classList.add('shake');b.classList.add('shake');
+      setTimeout(function(){
+        a.classList.remove('sel','shake');b.classList.remove('sel','shake');
+        first=null;lock=false;
+      },320);
+    }
+  });
+  document.getElementById('reset').addEventListener('click',function(){
+    grid.querySelectorAll('.card').forEach(function(c){c.classList.remove('sel','matched','shake')});
+    // 恢复演示初始态：三对已配
+    ['.card[data-pair="preview"]','.card[data-pair="reset"]','.card[data-pair="retell"]']
+      .forEach(function(s){grid.querySelectorAll(s).forEach(function(c){c.classList.add('matched')})});
+    first=null;sync();
+  });
+  sync();
+})();
+</script>
+</body>
+</html>

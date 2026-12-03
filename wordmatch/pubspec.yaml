@@ -78,6 +78,12 @@ hooks:
 flutter:
   uses-material-design: true
 
+  # 展示字体：Fredoka（英文单词 / 词根 / 数字），中文走系统字体回退
+  fonts:
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka.ttf
+
   assets:
     - assets/data/
     - assets/audio/
