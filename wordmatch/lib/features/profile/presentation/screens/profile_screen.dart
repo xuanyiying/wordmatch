@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wordmatch/core/router/app_router.dart';
 import 'package:wordmatch/core/theme/app_color_scheme.dart';
+import 'package:wordmatch/core/theme/app_fonts.dart';
 import 'package:wordmatch/core/subscription/subscription_provider.dart';
 import 'package:wordmatch/core/subscription/subscription_service.dart';
 import 'package:wordmatch/core/subscription/subscription_tier.dart';
 import 'package:wordmatch/core/subscription/upgrade_pro_dialog.dart';
 import 'package:wordmatch/features/game/data/repositories/game_provider.dart';
 import 'package:wordmatch/shared/utils/haptic_util.dart';
+import 'package:wordmatch/shared/widgets/app_card.dart';
 import 'package:wordmatch/shared/widgets/gradient_page_header.dart';
 
 /// 我的页：统计卡 + Pro 会员 + 功能入口列表
@@ -105,20 +107,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Widget _buildStatCard() {
     final colors = context.appColors;
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.divider),
-      ),
       child: Row(
         children: [
           _statItem('$_learned', '已学习', colors.ink, colors),
           _statDivider(colors),
           _statItem('$_mastered', '已掌握', colors.mintDeep, colors),
           _statDivider(colors),
-          _statItem('$_streak', '连续天数', colors.amber, colors),
+          _statItem('$_streak', '连续天数', colors.amberInk, colors),
         ],
       ),
     );
@@ -131,6 +128,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         children: [
           Text(num,
               style: TextStyle(
+                  fontFamily: AppFonts.display,
                   fontSize: 20, fontWeight: FontWeight.w800, color: color)),
           const SizedBox(height: 2),
           Text(lbl,
@@ -148,6 +146,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (!SubscriptionService.kCommercialEnabled) {
       return const SizedBox.shrink();
     }
+    final colors = context.appColors;
     return Consumer(
       builder: (ctx, ref, _) {
         final tierAsync = ref.watch(tierProvider);
@@ -168,8 +167,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                      colors: [Color(0xFF9B7EE8), Color(0xFFC86DD7)]),
+                  gradient: colors.headerGradient,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
@@ -207,9 +205,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(999)),
-                      child: const Text('¥108 终身',
+                      child: Text('¥108 终身',
                           style: TextStyle(
-                              color: Color(0xFF8B5CE8),
+                              color: colors.mintDeep,
                               fontSize: 11,
                               fontWeight: FontWeight.w700)),
                     ),
@@ -276,13 +274,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       }
     }
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.divider),
-      ),
       child: Column(children: children),
     );
   }
@@ -338,8 +331,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     color: context.appColors.amberBg,
                     borderRadius: BorderRadius.circular(6)),
                 child: Text(badge,
-                    style: const TextStyle(
-                        color: Color(0xFFB8860B),
+                    style: TextStyle(
+                        color: context.appColors.amberInk,
                         fontSize: 11,
                         fontWeight: FontWeight.w700)),
               ),

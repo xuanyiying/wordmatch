@@ -6,6 +6,7 @@ import 'package:wordmatch/core/constants/app_sizes.dart';
 import 'package:wordmatch/core/constants/app_strings.dart';
 import 'package:wordmatch/core/router/app_router.dart';
 import 'package:wordmatch/core/theme/app_color_scheme.dart';
+import 'package:wordmatch/core/theme/app_fonts.dart';
 import 'package:wordmatch/features/game/data/repositories/game_provider.dart';
 import 'package:wordmatch/features/game/presentation/screens/game_screen.dart';
 import 'package:wordmatch/features/learning/domain/services/plan_service.dart';
@@ -13,6 +14,8 @@ import 'package:wordmatch/features/learning/domain/services/sm2_service.dart';
 import 'package:wordmatch/features/wordbook/data/datasources/local_word_datasource.dart';
 import 'package:wordmatch/features/wordbook/data/models/word.dart';
 import 'package:wordmatch/shared/utils/haptic_util.dart';
+import 'package:wordmatch/shared/widgets/app_button.dart';
+import 'package:wordmatch/shared/widgets/app_chip.dart';
 import 'package:wordmatch/shared/widgets/app_logo.dart';
 import 'package:wordmatch/shared/widgets/gradient_page_header.dart';
 
@@ -35,7 +38,6 @@ class _LearnTabState extends ConsumerState<LearnTab> {
   int? _userDailyNewWords;
   int _pairCount = 8; // 每局配对数
 
-  static const _pairCountOptions = [4, 8, 12, 18];
   static const _pairCountPrefsKey = 'pref_pair_count';
 
   @override
@@ -163,8 +165,8 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                               _buildUnifiedCard(context),
                               const SizedBox(height: 12),
 
-                              // 每局配对数选择
-                              _buildPairCountSelector(),
+                              // 每局词数（调整入口收进计划设置）
+                              _buildPairCountSummary(),
                             ],
                           ),
                         ),
@@ -376,11 +378,14 @@ class _LearnTabState extends ConsumerState<LearnTab> {
     );
   }
 
-  /// 单个词库标签
+  /// 单个词库标签（统一 AppChip）
   Widget _buildBookTag(BookInfo book, {required bool selected}) {
-    final colors = context.appColors;
     final dotColor = _bookTagColor(book.id);
-    return InkWell(
+    return AppChip(
+      label: _bookShortName(book),
+      selected: selected,
+      dotColor: dotColor,
+      trailing: '${book.wordCount}',
       onTap: () {
         HapticUtil.buttonTap();
         if (book.id != ref.read(currentBookIdProvider)) {
@@ -388,58 +393,6 @@ class _LearnTabState extends ConsumerState<LearnTab> {
           _initPlan();
         }
       },
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-        decoration: BoxDecoration(
-          gradient: selected
-              ? LinearGradient(
-                  colors: [colors.mintLight, colors.mintDeep],
-                )
-              : null,
-          color: selected ? null : colors.card,
-          borderRadius: BorderRadius.circular(12),
-          border: selected
-              ? null
-              : Border.all(color: colors.border, width: 1.5),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: colors.mintDeep.withValues(alpha: 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                  color: dotColor, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 5),
-            Text(_bookShortName(book),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: selected ? colors.ink : colors.inkSoft,
-                )),
-            const SizedBox(width: 4),
-            Text('${book.wordCount}',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w500,
-                  color: selected
-                      ? colors.ink.withValues(alpha: 0.7)
-                      : colors.inkFaint,
-                )),
-          ],
-        ),
-      ),
     );
   }
 
@@ -455,7 +408,9 @@ class _LearnTabState extends ConsumerState<LearnTab> {
       },
       borderRadius: BorderRadius.circular(12),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        alignment: Alignment.center,
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: colors.amberBg,
           borderRadius: BorderRadius.circular(12),
@@ -464,13 +419,13 @@ class _LearnTabState extends ConsumerState<LearnTab> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.add_rounded, size: 14, color: colors.amber),
+            Icon(Icons.add_rounded, size: 14, color: colors.amberInk),
             const SizedBox(width: 3),
             Text('自定义',
                 style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: colors.amber)),
+                    color: colors.amberInk)),
           ],
         ),
       ),
@@ -606,18 +561,18 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                         HapticUtil.buttonTap();
                         _showPlanSettings();
                       },
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(10),
                       child: Container(
-                        width: 28,
-                        height: 28,
+                        width: 40,
+                        height: 40,
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                               color: Colors.white.withValues(alpha: 0.15)),
                         ),
                         child: const Icon(Icons.tune_rounded,
-                            size: 16, color: Colors.white),
+                            size: 18, color: Colors.white),
                       ),
                     ),
                   ],
@@ -735,6 +690,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
         children: [
           Text(num,
               style: const TextStyle(
+                  fontFamily: AppFonts.display,
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
@@ -809,6 +765,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
             const SizedBox(height: 8),
             Text('$num',
                 style: const TextStyle(
+                    fontFamily: AppFonts.display,
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
@@ -834,131 +791,49 @@ class _LearnTabState extends ConsumerState<LearnTab> {
     );
   }
 
-  /// 每局配对数选择器（自定义芯片行，对齐设计稿）
-  Widget _buildPairCountSelector() {
+  /// 每局词数摘要（具体调整统一到计划设置弹窗）
+  Widget _buildPairCountSummary() {
     final colors = context.appColors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(Icons.view_module_rounded,
-                size: 14, color: colors.mintDeep),
-            const SizedBox(width: 5),
-            Text('每局词数',
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: colors.ink)),
-          ],
+    return Align(
+      alignment: Alignment.centerRight,
+      child: InkWell(
+        onTap: () {
+          HapticUtil.buttonTap();
+          _showPlanSettings();
+        },
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.view_module_rounded,
+                  size: 14, color: colors.inkSoft),
+              const SizedBox(width: 5),
+              Text('每局 $_pairCount 对',
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: colors.inkSoft)),
+              Icon(Icons.chevron_right_rounded,
+                  size: 16, color: colors.inkFaint),
+            ],
+          ),
         ),
-        const SizedBox(height: 8),
-        Row(
-          children: List.generate(_pairCountOptions.length, (idx) {
-            final count = _pairCountOptions[idx];
-            final selected = count == _pairCount;
-            return Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  left: idx == 0 ? 0 : 3,
-                  right: idx == _pairCountOptions.length - 1 ? 0 : 3,
-                ),
-                child: GestureDetector(
-                  onTap: () {
-                    HapticUtil.buttonTap();
-                    setState(() => _pairCount = count);
-                    _savePairCount(count);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      gradient: selected
-                          ? LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [colors.mintLight, colors.mintDeep],
-                            )
-                          : null,
-                      color: selected ? null : colors.card,
-                      borderRadius: BorderRadius.circular(12),
-                      border: selected
-                          ? null
-                          : Border.all(color: colors.border, width: 1.5),
-                      boxShadow: selected
-                          ? [
-                              BoxShadow(
-                                color: colors.mintDeep
-                                    .withValues(alpha: 0.3),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Text('$count对',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: selected ? colors.ink : colors.inkSoft,
-                        )),
-                  ),
-                ),
-              ),
-            );
-          }),
-        ),
-      ],
+      ),
     );
   }
 
-  /// 渐变主按钮（对齐设计稿：54 高 · 17 圆角 · 三色渐变）
+  /// 渐变主按钮（统一 AppButton，品牌渐变）
   Widget _buildGradientButton({
     required VoidCallback? onPressed,
     required IconData icon,
     required String label,
   }) {
-    final colors = context.appColors;
-    final enabled = onPressed != null;
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: enabled ? colors.headerGradient : null,
-          color: enabled ? null : Colors.grey[300],
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: enabled
-              ? [
-                  BoxShadow(
-                    color: colors.mintDeep.withValues(alpha: 0.2),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                ]
-              : null,
-        ),
-        child: ElevatedButton.icon(
-          onPressed: onPressed,
-          icon: Icon(icon,
-              size: 20, color: enabled ? Colors.white : Colors.grey[500]),
-          label: Text(
-            label,
-            style: TextStyle(
-              color: enabled ? Colors.white : Colors.grey[500],
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            shadowColor: Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        ),
-      ),
+    return AppButton(
+      onPressed: onPressed,
+      icon: icon,
+      label: label,
     );
   }
 
@@ -968,30 +843,12 @@ class _LearnTabState extends ConsumerState<LearnTab> {
     required IconData icon,
     required String label,
   }) {
-    final colors = context.appColors;
-    return SizedBox(
-      width: double.infinity,
-      height: 44,
-      child: OutlinedButton.icon(
-        onPressed: onPressed,
-        icon: Icon(icon, size: 18, color: colors.mintDeep),
-        label: Text(
-          label,
-          style: TextStyle(
-            color: colors.mintDeep,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        style: OutlinedButton.styleFrom(
-          backgroundColor: colors.mintBg,
-          side: BorderSide(
-              color: colors.mintDeep.withValues(alpha: 0.3), width: 1.5),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      ),
+    return AppButton(
+      onPressed: onPressed,
+      icon: icon,
+      label: label,
+      variant: AppButtonVariant.secondary,
+      size: AppButtonSize.sm,
     );
   }
 
@@ -1131,7 +988,8 @@ class _LearnTabState extends ConsumerState<LearnTab> {
       ),
       builder: (context) => _PlanSettingsSheet(
         currentNewWords: currentNewWords,
-        onConfirm: (newCount) async {
+        currentPairCount: _pairCount,
+        onConfirm: (newCount, pairCount) async {
           final storage = ref.read(progressStorageProvider);
           await storage.savePlanSettings(
             bookId: ref.read(currentBookIdProvider),
@@ -1139,7 +997,12 @@ class _LearnTabState extends ConsumerState<LearnTab> {
             dailyMinutes: 30,
             dailyNewWords: newCount,
           );
-          setState(() => _userDailyNewWords = newCount);
+          await _savePairCount(pairCount);
+          if (!mounted) return;
+          setState(() {
+            _userDailyNewWords = newCount;
+            _pairCount = pairCount;
+          });
           _initPlan();
         },
       ),
@@ -1150,10 +1013,12 @@ class _LearnTabState extends ConsumerState<LearnTab> {
 /// 学习计划设置弹窗
 class _PlanSettingsSheet extends StatefulWidget {
   final int currentNewWords;
-  final void Function(int newCount) onConfirm;
+  final int currentPairCount;
+  final void Function(int newCount, int pairCount) onConfirm;
 
   const _PlanSettingsSheet({
     required this.currentNewWords,
+    required this.currentPairCount,
     required this.onConfirm,
   });
 
@@ -1163,13 +1028,16 @@ class _PlanSettingsSheet extends StatefulWidget {
 
 class _PlanSettingsSheetState extends State<_PlanSettingsSheet> {
   late int _selectedNewWords;
+  late int _selectedPairCount;
 
   static const _presets = [0, 5, 10, 15, 20, 30, 50];
+  static const _pairPresets = [4, 8, 12, 18];
 
   @override
   void initState() {
     super.initState();
     _selectedNewWords = widget.currentNewWords.clamp(0, 50);
+    _selectedPairCount = widget.currentPairCount;
   }
 
   @override
@@ -1312,6 +1180,35 @@ class _PlanSettingsSheetState extends State<_PlanSettingsSheet> {
               ],
             ),
           ),
+          const SizedBox(height: 20),
+
+          // 每局配对数
+          const Text(
+            '每局配对数',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: List.generate(_pairPresets.length, (idx) {
+              final count = _pairPresets[idx];
+              final selected = count == _selectedPairCount;
+              return Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    left: idx == 0 ? 0 : 3,
+                    right: idx == _pairPresets.length - 1 ? 0 : 3,
+                  ),
+                  child: AppChip(
+                    label: '$count对',
+                    selected: selected,
+                    center: true,
+                    onTap: () =>
+                        setState(() => _selectedPairCount = count),
+                  ),
+                ),
+              );
+            }),
+          ),
           const SizedBox(height: 24),
 
           // 确认按钮（渐变）
@@ -1332,7 +1229,7 @@ class _PlanSettingsSheetState extends State<_PlanSettingsSheet> {
               ),
               child: ElevatedButton(
                 onPressed: () {
-                  widget.onConfirm(_selectedNewWords);
+                  widget.onConfirm(_selectedNewWords, _selectedPairCount);
                   Navigator.of(context).pop();
                 },
                 style: ElevatedButton.styleFrom(

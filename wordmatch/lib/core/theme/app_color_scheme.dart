@@ -20,6 +20,9 @@ class AppColorScheme {
   final Color mintLight; // 浅薄荷
   final Color amber;
   final Color amberBg;
+
+  /// 琥珀「前景/文字」色：用于 amberBg 之上的文字与图标，保证对比度。
+  final Color amberInk;
   final LinearGradient headerGradient;
 
   const AppColorScheme({
@@ -35,6 +38,7 @@ class AppColorScheme {
     required this.mintLight,
     required this.amber,
     required this.amberBg,
+    required this.amberInk,
     required this.headerGradient,
   });
 
@@ -88,6 +92,11 @@ class AppColorScheme {
         skin.accent.withValues(
             alpha: effectiveDark ? 0.18 : 0.12),
         background);
+    // 琥珀前景：浅色下把 accent 压暗，保证 amberBg 之上的文字对比度
+    final Color amberInk = effectiveDark
+        ? amber
+        : Color.alphaBlend(
+            Colors.black.withValues(alpha: 0.38), skin.accent);
 
     return AppColorScheme(
       background: background,
@@ -102,6 +111,7 @@ class AppColorScheme {
       mintLight: mintLight,
       amber: amber,
       amberBg: amberBg,
+      amberInk: amberInk,
       headerGradient: skin.headerGradient,
     );
   }
@@ -120,6 +130,7 @@ class AppColorScheme {
     mintLight: AppColors.mintLight,
     amber: AppColors.amber,
     amberBg: AppColors.amberBg,
+    amberInk: Color(0xFF8A5700),
     headerGradient: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
@@ -141,6 +152,7 @@ class AppColorScheme {
     mintLight: Color(0xFF5AB838),
     amber: Color(0xFFE8C766),
     amberBg: Color(0xFF2E2818),
+    amberInk: Color(0xFFE8C766),
     headerGradient: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,

@@ -28,16 +28,11 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: _screens,
-      ),
+      body: IndexedStack(index: _index, children: _screens),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: colors.card,
-          border: Border(
-            top: BorderSide(color: colors.border),
-          ),
+          border: Border(top: BorderSide(color: colors.border)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.04),
@@ -68,41 +63,120 @@ class _MainShellState extends State<MainShell> {
     final selected = _index == i;
     final colors = context.appColors;
     return Expanded(
-      child: InkWell(
-        onTap: () => setState(() => _index = i),
-        borderRadius: BorderRadius.circular(12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-              decoration: selected
-                  ? BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [colors.mintLight, colors.mintDeep],
+      child: Semantics(
+        // 未选中项仅显示图标，补上语义标签保证无障碍可读。
+        label: label,
+        button: true,
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: () => setState(() => _index = i),
+          borderRadius: BorderRadius.circular(14),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: AnimatedContainer(
+                // 弹性伸缩：选中项展开为「图标+文字」胶囊，其余项缩成纯图标。
+                // 宽度与位置由 AnimatedSize + AnimatedContainer 连续过渡，
+                // 各项始终等分 Expanded，总宽保持不变。
+                duration: const Duration(milliseconds: 380),
+                curve: Curves.easeOutCubic,
+                padding: EdgeInsets.symmetric(
+                  horizontal: selected ? 14 : 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  gradient: selected
+                      ? LinearGradient(
+                          colors: [colors.mintLight, colors.mintDeep],
+                        )
+                      : null,
+                  borderRadius: const BorderRadius.all(Radius.circular(14)),
+                ),
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 380),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.center,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    switchInCurve: Curves.easeOut,
+                    switchOutCurve: Curves.easeIn,
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(
+                        scale: Tween<double>(
+                          begin: 0.7,
+                          end: 1.0,
+                        ).animate(animation),
+                        child: child,
                       ),
-                      borderRadius: const BorderRadius.all(Radius.circular(12)),
-                    )
-                  : null,
-              child: Icon(
-                selected ? active : inactive,
-                color: selected ? colors.ink : colors.inkFaint,
-                size: 22,
+                    ),
+                    child: selected
+                        ? Row(
+                            key: const ValueKey('selected'),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _JellyIcon(
+                                icon: active,
+                                selected: true,
+                                color: colors.ink,
+                              ),
+                              const SizedBox(width: 5),
+                              // 大字号下限宽省略，避免胶囊超出 Expanded 宽度溢出。
+                              Flexible(
+                                child: Text(
+                                  label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.ink,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        : Icon(
+                            inactive,
+                            key: const ValueKey('unselected'),
+                            color: colors.inkFaint,
+                            size: 23,
+                          ),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: selected ? colors.ink : colors.inkFaint,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// 导航图标：选中切换时以果冻式弹性曲线弹出。
+class _JellyIcon extends StatelessWidget {
+  const _JellyIcon({
+    required this.icon,
+    required this.selected,
+    required this.color,
+  });
+
+  final IconData icon;
+  final bool selected;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    // begin 随选中状态变化触发重播：新选中时从 0.5 弹到 1.0，
+    // 取消选中时保持 1.0 不再跳动。缩放仅作用于绘制，不影响布局宽度。
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: selected ? 0.5 : 1.0, end: 1.0),
+      duration: const Duration(milliseconds: 650),
+      curve: Curves.elasticOut,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+      child: Icon(icon, color: color, size: 23),
     );
   }
 }

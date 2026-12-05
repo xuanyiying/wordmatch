@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
-/// 应用颜色常量 — Wise 风格配色：明亮绿色点缀，友好而清晰
+/// 应用颜色常量 — 品牌亮绿点缀 + 深森林绿主体。
+///
+/// 注意：**应用主色（primary）由皮肤主题 [AppThemes] 决定**（默认学术绿），
+/// 本类中的 [primaryGreen] 是品牌辅助绿阶（Logo / 统计热力图 / 强调点缀），
+/// 不承担主色职责，避免与皮肤主色混淆。
 class AppColors {
   AppColors._();
 
-  /// 主色调：Wise 标志性亮绿
+  /// 品牌辅助绿阶（Logo 亮绿 → 热力图），非应用主色
   static const int primaryGreenValue = 0xFF9FE870;
   static const MaterialColor primaryGreen = MaterialColor(
     primaryGreenValue,
@@ -63,8 +67,8 @@ class AppColors {
   static const Color ink = Color(0xFF0F2E0F);
   // 次要文字（深苔绿）
   static const Color inkSoft = Color(0xFF4A6A4A);
-  // 弱化文字
-  static const Color inkFaint = Color(0xFF9DB09D);
+  // 弱化文字（已加深以满足对比度，原 #9DB09D 在浅底仅约 2:1）
+  static const Color inkFaint = Color(0xFF667566);
 
   // 深森林绿渐变三色（Header / 整合卡 / 主按钮）
   static const Color forestStart = Color(0xFF1F5C1F);

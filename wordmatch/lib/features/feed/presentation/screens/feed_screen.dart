@@ -8,6 +8,7 @@ import 'package:wordmatch/features/feed/presentation/widgets/devto_card.dart';
 import 'package:wordmatch/features/feed/presentation/widgets/github_repo_card.dart';
 import 'package:wordmatch/features/feed/presentation/widgets/hackernews_card.dart';
 import 'package:wordmatch/features/feed/presentation/widgets/producthunt_card.dart';
+import 'package:wordmatch/shared/widgets/gradient_page_header.dart';
 
 /// 资讯 Tab 页：热门文章（dev.to）/ 热门仓库（GitHub）
 class FeedScreen extends ConsumerWidget {
@@ -26,27 +27,16 @@ class FeedScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 标题行
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 6, 0),
-              child: Row(
-                children: [
-                  Text(
-                    '热门资讯',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: colors.ink,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: () => ref.invalidate(feedListProvider),
-                    icon: const Icon(Icons.refresh),
-                    color: colors.inkSoft,
-                    tooltip: '刷新',
-                  ),
-                ],
+            // 统一渐变 Header（与其余 Tab 保持一致）
+            GradientPageHeader(
+              title: '热门资讯',
+              subtitle: 'dev.to · GitHub · Hacker News',
+              showBackButton: false,
+              trailing: IconButton(
+                onPressed: () => ref.invalidate(feedListProvider),
+                icon: const Icon(Icons.refresh),
+                color: Colors.white,
+                tooltip: '刷新',
               ),
             ),
             // 资讯源切换（6 源，横向可滑动）

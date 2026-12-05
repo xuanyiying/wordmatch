@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wordmatch/core/audio/sherpa_tts_engine.dart';
 import 'package:wordmatch/core/theme/app_color_scheme.dart';
+import 'package:wordmatch/core/theme/app_fonts.dart';
 import 'package:wordmatch/features/game/data/repositories/game_provider.dart';
 import 'package:wordmatch/features/today/data/daily_content_service.dart';
 import 'package:wordmatch/features/today/domain/models/daily_quote.dart';
@@ -9,6 +10,8 @@ import 'package:wordmatch/features/today/domain/models/daily_word.dart';
 import 'package:wordmatch/features/today/presentation/providers/daily_content_provider.dart';
 import 'package:wordmatch/shared/utils/audio_player.dart';
 import 'package:wordmatch/shared/utils/haptic_util.dart';
+import 'package:wordmatch/shared/widgets/app_button.dart';
+import 'package:wordmatch/shared/widgets/app_card.dart';
 import 'package:wordmatch/shared/widgets/gradient_page_header.dart';
 import 'package:wordmatch/shared/widgets/speak_button.dart';
 
@@ -21,9 +24,7 @@ class TodayScreen extends ConsumerStatefulWidget {
 }
 
 class _TodayScreenState extends ConsumerState<TodayScreen> {
-  int _learnedToday = 0;
-  int _newWordsTarget = 15;
-  int _dueReview = 0;
+  int _streak = 0;
   bool _loading = true;
 
   @override
@@ -34,17 +35,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
   Future<void> _initData() async {
     final storage = ref.read(progressStorageProvider);
-    final taskState = storage.getDailyTaskState();
-    final settings = storage.getPlanSettings();
-    final due = storage
-        .getAllProgress()
-        .where((p) => !p.isMastered && !p.nextReviewDate.isAfter(DateTime.now()))
-        .length;
     if (mounted) {
       setState(() {
-        _learnedToday = taskState?.learnedWordIds.length ?? 0;
-        _newWordsTarget = (settings?['dailyNewWords'] as int?) ?? 15;
-        _dueReview = due;
+        _streak = storage.getStreakDays();
         _loading = false;
       });
     }
@@ -177,7 +170,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                         style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
-                                            color: colors.amber)),
+                                            color: colors.amberInk)),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
@@ -194,7 +187,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                                       shape: BoxShape.circle,
                                     ),
                                     child: Icon(Icons.volume_up,
-                                        size: 16, color: colors.amber),
+                                        size: 16, color: colors.amberInk),
                                   ),
                                 ],
                               ),
@@ -230,15 +223,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   children: [
-                    _buildHeader('${now.month}月${now.day}日 · $weekday'),
+                    _buildHeader(
+                        '${now.month}月${now.day}日 · $weekday'
+                        '${_streak > 0 ? ' · 连续$_streak天' : ''}'),
                     _buildTtsBanner(),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [                         
-                          const SizedBox(height: 8),
-                          _buildTodayProgress(),
                           const SizedBox(height: 8),
                           wordOverride != null
                               ? _buildWordCard(wordOverride)
@@ -391,88 +384,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     );
   }
 
-  Widget _buildTodayProgress() {
-    final colors = context.appColors;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.divider),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Icon(Icons.insights, size: 16, color: colors.mintDeep),
-            const SizedBox(width: 5),
-            Text('今日进度',
-                style: TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w700, color: colors.ink)),
-          ]),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(
-                    color: colors.mintBg,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      Text('$_learnedToday/$_newWordsTarget',
-                          style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: colors.ink)),
-                      Text('新词',
-                          style: TextStyle(fontSize: 10, color: colors.inkSoft)),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(
-                    color: colors.amberBg,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      Text('$_dueReview',
-                          style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: colors.amber)),
-                      Text('待复习',
-                          style: TextStyle(fontSize: 10, color: colors.inkSoft)),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildWordCard(DailyWord w) {
     final colors = context.appColors;
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.divider),
-        boxShadow: const [
-          BoxShadow(color: Color(0x0D0F2E0F), blurRadius: 14, offset: Offset(0, 4)),
-        ],
-      ),
+      showShadow: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -506,6 +422,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             children: [
               Text(w.word,
                   style: TextStyle(
+                      fontFamily: AppFonts.display,
                       fontSize: 22, fontWeight: FontWeight.w800, color: colors.ink)),
               const SizedBox(width: 10),
               Text(w.phonetic,
@@ -615,58 +532,28 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     );
   }
 
-  /// 每日一词卡片底部按钮
+  /// 每日一词卡片底部按钮（统一 AppButton 的紧凑尺寸）
   Widget _wordFooterButton({
     required IconData icon,
     required String label,
     required bool isPrimary,
     required VoidCallback onTap,
   }) {
-    final colors = context.appColors;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 38,
-        decoration: BoxDecoration(
-          gradient: isPrimary
-              ? LinearGradient(
-                  colors: [colors.mintLight, colors.mintDeep],
-                )
-              : null,
-          color: isPrimary ? null : colors.divider,
-          borderRadius: BorderRadius.circular(12),
-          border: isPrimary
-              ? null
-              : Border.all(color: colors.border, width: 1),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon,
-                size: 14,
-                color: isPrimary ? colors.ink : colors.inkSoft),
-            const SizedBox(width: 4),
-            Text(label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isPrimary ? colors.ink : colors.inkSoft,
-                )),
-          ],
-        ),
-      ),
+    return AppButton(
+      onPressed: onTap,
+      icon: icon,
+      label: label,
+      variant:
+          isPrimary ? AppButtonVariant.primary : AppButtonVariant.secondary,
+      size: AppButtonSize.sm,
     );
   }
 
   Widget _buildQuoteCard(DailyQuote q) {
     final colors = context.appColors;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colors.amberBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.amber.withValues(alpha: 0.2)),
-      ),
+    return AppCard(
+      color: colors.amberBg,
+      borderColor: colors.amber.withValues(alpha: 0.2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -677,13 +564,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               borderRadius: BorderRadius.circular(6),
             ),
             child: Row(children: [
-              Icon(Icons.format_quote, size: 11, color: colors.amber),
+              Icon(Icons.format_quote, size: 11, color: colors.amberInk),
               const SizedBox(width: 3),
               Text('每日一句 · 经典台词',
                   style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: colors.amber)),
+                      color: colors.amberInk)),
             ]),
           ),
           const SizedBox(height: 12),
@@ -710,7 +597,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                   width: 12, height: 1, color: colors.amber.withValues(alpha: 0.5)),
               Flexible(
                 child: Text(q.author,
-                    style: TextStyle(fontSize: 11, color: colors.amber)),
+                    style: TextStyle(fontSize: 11, color: colors.amberInk)),
               ),
             ],
           ),
@@ -720,12 +607,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: () => _speak(q.text),
-                  icon: Icon(Icons.volume_up, size: 14, color: colors.amber),
+                  icon: Icon(Icons.volume_up, size: 14, color: colors.amberInk),
                   label: Text('听朗读',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.amber)),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.amberInk)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: colors.card,
-                    foregroundColor: colors.amber,
+                    foregroundColor: colors.amberInk,
                     elevation: 0,
                     side: BorderSide(color: colors.amber.withValues(alpha: 0.3)),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -737,12 +624,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: () => _showWordBreakdown(q),
-                  icon: const Icon(Icons.spellcheck, size: 14, color: Colors.white),
-                  label: const Text('拆解学词',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white)),
+                  icon: Icon(Icons.spellcheck, size: 14, color: colors.ink),
+                  label: Text('拆解学词',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.ink)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: colors.amber,
-                    foregroundColor: Colors.white,
+                    foregroundColor: colors.ink,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     padding: const EdgeInsets.symmetric(vertical: 10),
