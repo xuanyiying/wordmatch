@@ -134,7 +134,7 @@ class AppColorScheme {
     headerGradient: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: [AppColors.forestStart, AppColors.forestMid, AppColors.forestEnd],
+      colors: [Color(0xFF3B7D42), Color(0xFF357A3C), Color(0xFF2F7238)],
     ),
   );
 
@@ -156,7 +156,7 @@ class AppColorScheme {
     headerGradient: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: [Color(0xFF1F5C1F), Color(0xFF2F6B2F), Color(0xFF3A7A2A)],
+      colors: [Color(0xFF2E6B40), Color(0xFF357A4A), Color(0xFF3C8553)],
     ),
   );
 }

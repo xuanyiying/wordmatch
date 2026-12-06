@@ -7,6 +7,7 @@ import 'package:wordmatch/core/constants/app_strings.dart';
 import 'package:wordmatch/core/router/app_router.dart';
 import 'package:wordmatch/core/theme/app_color_scheme.dart';
 import 'package:wordmatch/core/theme/app_fonts.dart';
+import 'package:wordmatch/core/theme/design_tokens.dart';
 import 'package:wordmatch/features/game/data/repositories/game_provider.dart';
 import 'package:wordmatch/features/game/presentation/screens/game_screen.dart';
 import 'package:wordmatch/features/learning/domain/services/plan_service.dart';
@@ -17,6 +18,7 @@ import 'package:wordmatch/shared/utils/haptic_util.dart';
 import 'package:wordmatch/shared/widgets/app_button.dart';
 import 'package:wordmatch/shared/widgets/app_chip.dart';
 import 'package:wordmatch/shared/widgets/app_logo.dart';
+import 'package:wordmatch/shared/widgets/entrance_reveal.dart';
 import 'package:wordmatch/shared/widgets/gradient_page_header.dart';
 
 /// 学习 Tab（底部导航「学习」页内容）
@@ -140,69 +142,90 @@ class _LearnTabState extends ConsumerState<LearnTab> {
             : Column(
                 children: [
                   // 渐变头部（固定顶部，统一规格）
-                  _buildHeader(context),
+                  EntranceReveal(
+                    beginOffset: const Offset(0, -0.12),
+                    child: _buildHeader(context),
+                  ),
                   const SizedBox(height: 12),
 
-                  // 内容区（自适应剩余高度，超长时内部滚动）
+                  // 内容区：SliverFillRemaining 会把子级撑到「视口高度」与
+                  // 「内容自然高度」中的较大值。高度富余时由今日计划卡吸收，
+                  // 页面不留大片空白；高度不足时自动回落为可滚动，小屏也不会被
+                  // 底部按钮遮挡。因此换机 / 缩放字体都不会出现固定间距错位。
                   Expanded(
                     child: RefreshIndicator(
                       onRefresh: _initPlan,
-                      child: SingleChildScrollView(
+                      child: CustomScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSizes.pagePaddingH,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // 词库选择面板（标签快切 + 自定义导入）
-                              _buildBookTagPanel(context),
-                              const SizedBox(height: 10),
+                        slivers: [
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSizes.pagePaddingH,
+                            ),
+                            sliver: SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // 词库选择面板（标签快切 + 自定义导入）
+                                  EntranceReveal(
+                                    delay: const Duration(milliseconds: 60),
+                                    child: _buildBookTagPanel(context),
+                                  ),
+                                  const SizedBox(height: 10),
 
-                              // 整合卡：进度统计 + 今日任务（合并为一张绿色渐变卡）
-                              _buildUnifiedCard(context),
-                              const SizedBox(height: 12),
+                                  // 整合卡：进度统计 + 今日任务（合并为一张绿色渐变卡）
+                                  // 用 Expanded 吸收富余高度，避免卡片与按钮之间出现空白带。
+                                  Expanded(
+                                    child: EntranceReveal(
+                                      delay: const Duration(milliseconds: 130),
+                                      child: _buildUnifiedCard(context),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
 
-                              // 每局词数（调整入口收进计划设置）
-                              _buildPairCountSummary(),
-                            ],
+                                  // 每局词数（调整入口收进计划设置），紧贴底部操作区
+                                  EntranceReveal(
+                                    delay: const Duration(milliseconds: 200),
+                                    child: _buildPairCountSummary(),
+                                  ),
+                                  const SizedBox(height: AppSpacing.lg),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
                   ),
 
                   // 底部固定操作区（SafeArea 底部，保证不被 Home 指示条遮挡）
-                  _buildBottomActions(context),
+                  EntranceReveal(
+                    delay: const Duration(milliseconds: 240),
+                    beginOffset: const Offset(0, 0.3),
+                    child: _buildBottomActions(context),
+                  ),
                 ],
               ),
       ),
     );
   }
 
-  /// 底部固定操作区：主按钮 + 次要按钮，固定在底部并避开 Home 指示条。
+  /// 底部固定操作区：主按钮 + 次要按钮。
+  ///
+  /// 不再自带阴影：底部导航已是悬浮层，这里若再叠一条带阴影的底栏会出现
+  /// 「双底栏」。只保留与导航之间的间距，让按钮直接落在页面背景上。
   Widget _buildBottomActions(BuildContext context) {
     final colors = context.appColors;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(
         AppSizes.pagePaddingH,
-        4,
+        AppSpacing.md,
         AppSizes.pagePaddingH,
-        8,
+        AppSpacing.md,
       ),
-      decoration: BoxDecoration(
-        color: colors.background,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, -3),
-          ),
-        ],
-      ),
+      color: colors.background,
       child: SafeArea(
         top: false,
         child: Column(
@@ -365,14 +388,18 @@ class _LearnTabState extends ConsumerState<LearnTab> {
           ],
         ),
         const SizedBox(height: 9),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final book in _books)
-              _buildBookTag(book, selected: book.id == currentBookId),
-            _buildAddCustomTag(),
-          ],
+        // 单行横滑：自定义入口紧跟内置词库，避免落单换行。
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final book in _books) ...[
+                _buildBookTag(book, selected: book.id == currentBookId),
+                const SizedBox(width: 6),
+              ],
+              _buildAddCustomTag(),
+            ],
+          ),
         ),
       ],
     );
@@ -498,14 +525,20 @@ class _LearnTabState extends ConsumerState<LearnTab> {
 
     final colors = context.appColors;
     return Container(
+      // 浅薄荷卡面：与白卡片/导航同一材质语言，品牌绿只作点缀。
       decoration: BoxDecoration(
-        gradient: colors.headerGradient,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [colors.card, colors.mintBg],
+        ),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.border),
         boxShadow: [
           BoxShadow(
-            color: colors.mintDeep.withValues(alpha: 0.18),
-            blurRadius: 28,
-            offset: const Offset(0, 10),
+            color: colors.mintDeep.withValues(alpha: 0.10),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -522,7 +555,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    colors.mintLight.withValues(alpha: 0.25),
+                    colors.mintDeep.withValues(alpha: 0.10),
                     Colors.transparent,
                   ],
                 ),
@@ -541,18 +574,18 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                       width: 28,
                       height: 28,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
+                        color: colors.mintDeep.withValues(alpha: 0.10),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.2)),
+                            color: colors.mintDeep.withValues(alpha: 0.22)),
                       ),
                       child: Icon(Icons.auto_awesome,
-                          size: 15, color: colors.mintLight),
+                          size: 15, color: colors.mintDeep),
                     ),
                     const SizedBox(width: 8),
-                    const Text('今日计划',
+                    Text('今日计划',
                         style: TextStyle(
-                            color: Colors.white,
+                            color: colors.ink,
                             fontSize: 15,
                             fontWeight: FontWeight.w700)),
                     const Spacer(),
@@ -566,13 +599,13 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
+                          color: colors.mintDeep.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.15)),
+                              color: colors.mintDeep.withValues(alpha: 0.18)),
                         ),
-                        child: const Icon(Icons.tune_rounded,
-                            size: 18, color: Colors.white),
+                        child: Icon(Icons.tune_rounded,
+                            size: 18, color: colors.mintDeep),
                       ),
                     ),
                   ],
@@ -601,12 +634,15 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                     gradient: LinearGradient(
                       colors: [
                         Colors.transparent,
-                        Colors.white.withValues(alpha: 0.18),
+                        colors.mintDeep.withValues(alpha: 0.22),
                         Colors.transparent,
                       ],
                     ),
                   ),
                 ),
+                // 富余高度集中到卡片内部：任务卡贴卡片底部，
+                // 卡片随屏幕变高时不会出现「内容挤在顶部、下方一片空」。
+                const Spacer(),
                 // 2 个任务卡（并排，可点击）
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -673,34 +709,34 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  colors.mintLight.withValues(alpha: 0.28),
-                  colors.mintLight.withValues(alpha: 0.12),
+                  colors.mintDeep.withValues(alpha: 0.14),
+                  colors.mintDeep.withValues(alpha: 0.06),
                 ],
               )
             : null,
-        color: isMaster ? null : Colors.white.withValues(alpha: 0.1),
+        color: isMaster ? null : colors.mintDeep.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isMaster
-              ? colors.mintLight.withValues(alpha: 0.35)
-              : Colors.white.withValues(alpha: 0.08),
+              ? colors.mintDeep.withValues(alpha: 0.30)
+              : colors.mintDeep.withValues(alpha: 0.12),
         ),
       ),
       child: Column(
         children: [
           Text(num,
-              style: const TextStyle(
+              style: TextStyle(
                   fontFamily: AppFonts.display,
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  color: colors.mintDeep,
                   height: 1,
                   letterSpacing: -0.5)),
           const SizedBox(height: 3),
           Text(label,
               style: TextStyle(
                   fontSize: 10,
-                  color: Colors.white.withValues(alpha: 0.78),
+                  color: colors.inkSoft,
                   fontWeight: FontWeight.w500)),
         ],
       ),
@@ -728,17 +764,17 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    colors.mintLight.withValues(alpha: 0.3),
-                    colors.mintLight.withValues(alpha: 0.14),
+                    colors.mintDeep.withValues(alpha: 0.14),
+                    colors.mintDeep.withValues(alpha: 0.05),
                   ],
                 )
               : null,
-          color: isPrimary ? null : Colors.white.withValues(alpha: 0.12),
+          color: isPrimary ? null : colors.card,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isPrimary
-                ? colors.mintLight.withValues(alpha: 0.4)
-                : Colors.white.withValues(alpha: 0.1),
+                ? colors.mintDeep.withValues(alpha: 0.32)
+                : colors.mintDeep.withValues(alpha: 0.12),
           ),
         ),
         child: Column(
@@ -753,38 +789,48 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                         colors: [colors.mintLight, colors.mintDeep],
                       )
                     : null,
-                color: isPrimary ? null : Colors.white.withValues(alpha: 0.2),
+                color: isPrimary ? null : colors.mintBg,
                 borderRadius: BorderRadius.circular(8),
                 border: isPrimary
                     ? null
-                    : Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                    : Border.all(
+                        color: colors.mintDeep.withValues(alpha: 0.18)),
               ),
               child: Icon(icon,
-                  size: 15, color: isPrimary ? colors.ink : Colors.white),
+                  size: 15, color: isPrimary ? colors.ink : colors.mintDeep),
             ),
             const SizedBox(height: 8),
             Text('$num',
-                style: const TextStyle(
+                style: TextStyle(
                     fontFamily: AppFonts.display,
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                    color: colors.ink,
                     height: 1,
                     letterSpacing: -0.8)),
             const SizedBox(height: 2),
             Text(label,
                 style: TextStyle(
                     fontSize: 11,
-                    color: Colors.white.withValues(alpha: 0.78),
+                    color: colors.inkSoft,
                     fontWeight: FontWeight.w500)),
             const SizedBox(height: 8),
-            Text(cta,
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: isPrimary
-                        ? const Color(0xFFC8F0B8)
-                        : Colors.white.withValues(alpha: 0.7))),
+            // 主 CTA：浅色下把品牌绿压深保证小字可读；深色下用提亮绿。
+            Builder(builder: (context) {
+              final isDark = Theme.of(context).brightness == Brightness.dark;
+              final ctaColor = isPrimary
+                  ? (isDark
+                      ? colors.mintDeep
+                      : Color.alphaBlend(
+                          Colors.black.withValues(alpha: 0.25),
+                          colors.mintDeep))
+                  : colors.inkSoft;
+              return Text(cta,
+                  style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: ctaColor));
+            }),
           ],
         ),
       ),

@@ -369,11 +369,12 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: colors.headerGradient,
+        color: colors.mintBg,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.mintDeep.withValues(alpha: 0.14)),
         boxShadow: [
           BoxShadow(
-            color: colors.mintDeep.withValues(alpha: 0.2),
+            color: colors.mintDeep.withValues(alpha: 0.10),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -382,16 +383,16 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.auto_awesome, color: Colors.white, size: 20),
-              SizedBox(width: 8),
+              Icon(Icons.auto_awesome, color: colors.mintDeep, size: 20),
+              const SizedBox(width: 8),
               Text(
                 'AI 学习总结',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: colors.ink,
                 ),
               ),
             ],
@@ -399,10 +400,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           const SizedBox(height: 12),
           Text(
             _aiReport!.encouragement,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               height: 1.6,
-              color: Colors.white,
+              color: colors.ink,
             ),
           ),
           if (_aiReport!.weakPoints.isNotEmpty) ...[
@@ -413,14 +414,14 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('• ', style: TextStyle(color: Colors.white70)),
+                    Text('• ', style: TextStyle(color: colors.inkSoft)),
                     Expanded(
                       child: Text(
                         point,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           height: 1.5,
-                          color: Colors.white,
+                          color: colors.ink,
                         ),
                       ),
                     ),
@@ -434,18 +435,18 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.12),
+                color: colors.mintDeep.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     '明日建议',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      color: colors.ink,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -455,15 +456,15 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('→ ',
-                              style: TextStyle(color: Colors.white70)),
+                          Text('→ ',
+                              style: TextStyle(color: colors.inkSoft)),
                           Expanded(
                             child: Text(
                               suggestion,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 height: 1.5,
-                                color: Colors.white,
+                                color: colors.ink,
                               ),
                             ),
                           ),

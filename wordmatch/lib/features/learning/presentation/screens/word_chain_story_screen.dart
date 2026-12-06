@@ -141,11 +141,18 @@ class _WordChainStoryScreenState extends ConsumerState<WordChainStoryScreen> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 12, 20, 18),
       decoration: BoxDecoration(
-        gradient: colors.headerGradient,
+        color: colors.mintBg,
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(24),
           bottomRight: Radius.circular(24),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.mintDeep.withValues(alpha: 0.10),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -153,25 +160,25 @@ class _WordChainStoryScreenState extends ConsumerState<WordChainStoryScreen> {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
+              color: colors.mintDeep.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(12),
             ),
             child: IconButton(
               onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.arrow_back_rounded,
-                  size: 18, color: Colors.white),
+              icon: Icon(Icons.arrow_back_rounded,
+                  size: 18, color: colors.mintDeep),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
             ),
           ),
-          const Expanded(
+          Expanded(
             child: Center(
               child: Text(
                 '今日词串烧 📖',
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: colors.ink,
                 ),
               ),
             ),

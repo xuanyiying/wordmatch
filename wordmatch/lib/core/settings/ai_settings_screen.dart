@@ -303,11 +303,18 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
       decoration: BoxDecoration(
-        gradient: colors.headerGradient,
+        color: colors.mintBg,
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(28),
           bottomRight: Radius.circular(28),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.mintDeep.withValues(alpha: 0.10),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -315,33 +322,33 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
+              color: colors.mintDeep.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(12),
             ),
             child: IconButton(
               onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.arrow_back_rounded,
-                  color: Colors.white, size: 20),
+              icon: Icon(Icons.arrow_back_rounded,
+                  color: colors.mintDeep, size: 20),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
             ),
           ),
           const SizedBox(width: 16),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'AI 设置',
                   style: TextStyle(
-                      color: Colors.white,
+                      color: colors.ink,
                       fontSize: 22,
                       fontWeight: FontWeight.bold),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
                   '配置大模型 API，启用 AI 清洗功能',
-                  style: TextStyle(color: Colors.white70, fontSize: 13),
+                  style: TextStyle(color: colors.inkSoft, fontSize: 13),
                 ),
               ],
             ),

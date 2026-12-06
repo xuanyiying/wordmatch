@@ -109,12 +109,12 @@ class _DialoguePracticeScreenState extends State<DialoguePracticeScreen> {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
+                      color: colors.mintDeep.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: IconButton(
                       icon: const Icon(Icons.playlist_play_rounded),
-                      color: Colors.white,
+                      color: colors.mintDeep,
                       tooltip: '播放全部',
                       onPressed: _speakAll,
                       padding: EdgeInsets.zero,
@@ -143,11 +143,12 @@ class _DialoguePracticeScreenState extends State<DialoguePracticeScreen> {
       margin: const EdgeInsets.all(AppSizes.pagePaddingH),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: colors.headerGradient,
+        color: colors.mintBg,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.mintDeep.withValues(alpha: 0.14)),
         boxShadow: [
           BoxShadow(
-            color: colors.mintDeep.withValues(alpha: 0.2),
+            color: colors.mintDeep.withValues(alpha: 0.10),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -157,19 +158,19 @@ class _DialoguePracticeScreenState extends State<DialoguePracticeScreen> {
         children: [
           Text(
             args.word,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: colors.ink,
             ),
           ),
           if (_result.phonetic.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
               _result.phonetic,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: Colors.white70,
+                color: colors.inkSoft,
                 letterSpacing: 0.5,
               ),
             ),
@@ -179,9 +180,9 @@ class _DialoguePracticeScreenState extends State<DialoguePracticeScreen> {
             args.definition.map((d) {
               return d.replaceFirst(RegExp(r'^[a-z]+\.\s'), '');
             }).join('；'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
-              color: Colors.white70,
+              color: colors.inkSoft,
             ),
             textAlign: TextAlign.center,
           ),
@@ -190,23 +191,23 @@ class _DialoguePracticeScreenState extends State<DialoguePracticeScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.15),
+                color: colors.mintDeep.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.theaters_outlined,
                     size: 14,
-                    color: Colors.white70,
+                    color: colors.mintDeep,
                   ),
                   const SizedBox(width: 6),
                   Text(
                     _result.scenario,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: Colors.white70,
+                      color: colors.inkSoft,
                     ),
                   ),
                 ],

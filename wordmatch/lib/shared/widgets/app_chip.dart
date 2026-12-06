@@ -15,6 +15,7 @@ class AppChip extends StatelessWidget {
     this.trailing,
     this.center = false,
     this.semanticLabel,
+    this.dense = false,
   });
 
   final String label;
@@ -32,6 +33,9 @@ class AppChip extends StatelessWidget {
 
   /// 无障碍标签，默认使用 [label]。
   final String? semanticLabel;
+
+  /// 紧凑模式（横向筛选工具栏），高度约 40，较小内边距。
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -68,8 +72,11 @@ class AppChip extends StatelessWidget {
             onTap: onTap,
             borderRadius: radius,
             child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              constraints: BoxConstraints(minHeight: dense ? 40 : 44),
+              padding: EdgeInsets.symmetric(
+                horizontal: dense ? 10 : 12,
+                vertical: dense ? 8 : 10,
+              ),
               child: Row(
                 mainAxisSize: center ? MainAxisSize.max : MainAxisSize.min,
                 mainAxisAlignment: center

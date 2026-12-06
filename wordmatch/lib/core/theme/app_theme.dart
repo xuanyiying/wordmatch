@@ -16,7 +16,7 @@ class AppTheme {
     final bgIsDark = s.background.computeLuminance() < 0.5;
     return ThemeData(
       useMaterial3: true,
-      // 深色皮肤（太空/赛博朋克）即使在浅色模式下也应使用深色文字/控件
+      // 深色背景皮肤即使在浅色模式下也应使用深色文字/控件
       brightness: bgIsDark ? Brightness.dark : Brightness.light,
       colorSchemeSeed: s.primary,
       fontFamily: null, // 使用系统默认字体，中文自动走 PingFang SC

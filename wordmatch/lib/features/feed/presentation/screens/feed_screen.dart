@@ -8,6 +8,7 @@ import 'package:wordmatch/features/feed/presentation/widgets/devto_card.dart';
 import 'package:wordmatch/features/feed/presentation/widgets/github_repo_card.dart';
 import 'package:wordmatch/features/feed/presentation/widgets/hackernews_card.dart';
 import 'package:wordmatch/features/feed/presentation/widgets/producthunt_card.dart';
+import 'package:wordmatch/shared/widgets/app_chip.dart';
 import 'package:wordmatch/shared/widgets/gradient_page_header.dart';
 
 /// 资讯 Tab 页：热门文章（dev.to）/ 热门仓库（GitHub）
@@ -50,7 +51,6 @@ class FeedScreen extends ConsumerWidget {
                     for (final s in FeedSource.values
                         .where((s) => s != FeedSource.freecodecamp)) ...[
                       _filterChip(
-                        context,
                         s.label,
                         selected: source == s,
                         onTap: () =>
@@ -70,7 +70,6 @@ class FeedScreen extends ConsumerWidget {
                   children: [
                     for (final r in GithubRange.values) ...[
                       _filterChip(
-                        context,
                         r.label,
                         selected: githubRange == r,
                         onTap: () =>
@@ -140,27 +139,15 @@ class FeedScreen extends ConsumerWidget {
   // ============ 筛选 chip（资讯源 / GitHub 时间窗共用） ============
 
   Widget _filterChip(
-    BuildContext context,
     String label, {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    final colors = context.appColors;
-    return FilterChip(
-      label: Text(label),
+    return AppChip(
+      label: label,
       selected: selected,
-      showCheckmark: false,
-      onSelected: (_) => onTap(),
-      backgroundColor: colors.card,
-      selectedColor: colors.mintBg,
-      side: BorderSide(color: selected ? colors.mintDeep : colors.border),
-      labelStyle: TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        color: selected ? colors.mintDeep : colors.inkSoft,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      visualDensity: VisualDensity.compact,
+      dense: true,
+      onTap: onTap,
     );
   }
 

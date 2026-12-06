@@ -9,10 +9,9 @@ class ThemeService {
     try {
       final p = await SharedPreferences.getInstance();
       final s = p.getString(_kKey);
+      //旧偏好自动回落到默认皮肤。
       return switch (s) {
         'forest' => AppThemeKey.forest,
-        'space' => AppThemeKey.space,
-        'cyberpunk' => AppThemeKey.cyberpunk,
         _ => AppThemeKey.academic,
       };
     } catch (_) {

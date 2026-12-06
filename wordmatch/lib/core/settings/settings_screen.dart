@@ -6,8 +6,10 @@ import 'package:wordmatch/core/constants/app_sizes.dart';
 import 'package:wordmatch/core/router/app_router.dart';
 import 'package:wordmatch/core/settings/learner_profile.dart';
 import 'package:wordmatch/core/theme/app_color_scheme.dart';
+import 'package:wordmatch/core/theme/design_tokens.dart';
 import 'package:wordmatch/core/theme/font_scale_provider.dart';
 import 'package:wordmatch/core/theme/theme_mode_provider.dart';
+import 'package:wordmatch/shared/widgets/app_list_group.dart';
 
 /// 设置页面
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -156,11 +158,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
       decoration: BoxDecoration(
-        gradient: colors.headerGradient,
+        color: colors.mintBg,
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(28),
           bottomRight: Radius.circular(28),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.mintDeep.withValues(alpha: 0.10),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -168,33 +177,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(12),
+              color: colors.mintDeep.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: IconButton(
               onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.arrow_back_rounded,
-                  color: Colors.white, size: 20),
+              icon: Icon(Icons.arrow_back_rounded,
+                  color: colors.mintDeep, size: 20),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
             ),
           ),
           const SizedBox(width: 16),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   '设置',
                   style: TextStyle(
-                      color: Colors.white,
+                      color: colors.ink,
                       fontSize: 22,
                       fontWeight: FontWeight.bold),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
                   '个性化你的学习体验',
-                  style: TextStyle(color: Colors.white70, fontSize: 13),
+                  style: TextStyle(color: colors.inkSoft, fontSize: 13),
                 ),
               ],
             ),
@@ -225,41 +234,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  /// iOS 风格设置组：圆角卡片 + 子项间细分隔线（indent 与 ListTile 文本起始对齐）
+  /// iOS 风格设置组：统一使用 [AppListGroup]
   Widget _buildSettingsGroup(List<Widget> tiles) {
-    final children = <Widget>[];
-    for (var i = 0; i < tiles.length; i++) {
-      children.add(tiles[i]);
-      if (i < tiles.length - 1) {
-        children.add(Divider(
-          height: 1,
-          thickness: 0.5,
-          indent: 56,
-          endIndent: 12,
-          color: context.appColors.divider,
-        ));
-      }
-    }
-    // 外层 DecoratedBox 只画阴影；内层 Material 提供不透明背景 + ink 画布，
-    // 这样 ListTile 的水波纹/点击高亮才能正常渲染（否则会报 "ink splashes may be invisible"）。
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: context.appColors.card,
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: Column(children: children),
-      ),
-    );
+    return AppListGroup(children: tiles);
   }
 
   /// 我的身份入口：AI 按此画像挑选生词与释义
@@ -430,7 +407,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
         title: const Text('自定义身份'),
         content: TextField(
           controller: controller,
@@ -481,7 +458,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             context: context,
             builder: (ctx) => AlertDialog(
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
+                  borderRadius: BorderRadius.circular(AppRadius.md)),
               title: const Text('开启魔鬼监督模式？'),
               content: const Text('这意味着每天会强调任务进度、展示复习待办等信息，准备好了吗？😈'),
               actions: [
@@ -567,7 +544,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         horizontal: 16, vertical: 14),
                     decoration: BoxDecoration(
                       color: ctx.appColors.background,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: Text(
                       'Aa 单词消消乐 · 摸鱼刷词',

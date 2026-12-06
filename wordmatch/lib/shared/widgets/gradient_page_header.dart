@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:wordmatch/core/theme/app_color_scheme.dart';
 
-/// 页面渐变 Header（统一组件）
+/// 页面 Header（统一组件）
 ///
+/// 浅色材质（薄荷底 + 墨绿字），深色模式自动反转。
 /// 用于需要返回按钮 + 主副标题的二级页面，也支持作为主页 Tab 的顶部 header
 /// （通过 [leading] / [showBackButton] 控制左侧元素）。
 /// 所有使用本组件的页面保证 header 高度、字号、间距完全一致，避免各页面
@@ -50,11 +51,20 @@ class GradientPageHeader extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
       decoration: BoxDecoration(
-        gradient: colors.headerGradient,
+        // 浅色路线：薄荷底 + 墨绿字，与白卡片/导航同一材质语言；
+        // 深色模式下 token 自动反转为暗绿底 + 近白字。
+        color: colors.mintBg,
         borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(28),
           bottomRight: Radius.circular(28),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.mintDeep.withValues(alpha: 0.10),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -66,8 +76,8 @@ class GradientPageHeader extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: colors.ink,
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                   ),
@@ -76,8 +86,7 @@ class GradientPageHeader extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
-                    style:
-                        const TextStyle(color: Colors.white70, fontSize: 13),
+                    style: TextStyle(color: colors.inkSoft, fontSize: 13),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -92,6 +101,7 @@ class GradientPageHeader extends StatelessWidget {
   }
 
   Widget _buildLeading(BuildContext context) {
+    final colors = context.appColors;
     // 自定义 leading 优先
     if (leading != null) return leading!;
 
@@ -102,13 +112,13 @@ class GradientPageHeader extends StatelessWidget {
       width: 40,
       height: 40,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
+        color: colors.mintDeep.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(12),
       ),
       child: IconButton(
         onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-        icon: const Icon(Icons.arrow_back_rounded,
-            color: Colors.white, size: 20),
+        icon: Icon(Icons.arrow_back_rounded,
+            color: colors.mintDeep, size: 20),
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(),
         tooltip: '返回',
