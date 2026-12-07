@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wordmatch/core/audio/sherpa_tts_engine.dart';
 import 'package:wordmatch/core/constants/app_colors.dart';
 import 'package:wordmatch/core/constants/app_sizes.dart';
 import 'package:wordmatch/core/constants/app_strings.dart';
@@ -12,14 +13,19 @@ import 'package:wordmatch/features/game/data/repositories/game_provider.dart';
 import 'package:wordmatch/features/game/presentation/screens/game_screen.dart';
 import 'package:wordmatch/features/learning/domain/services/plan_service.dart';
 import 'package:wordmatch/features/learning/domain/services/sm2_service.dart';
+import 'package:wordmatch/features/today/data/daily_content_service.dart';
+import 'package:wordmatch/features/today/domain/models/daily_word.dart';
+import 'package:wordmatch/features/today/presentation/providers/daily_content_provider.dart';
 import 'package:wordmatch/features/wordbook/data/datasources/local_word_datasource.dart';
 import 'package:wordmatch/features/wordbook/data/models/word.dart';
 import 'package:wordmatch/shared/utils/haptic_util.dart';
 import 'package:wordmatch/shared/widgets/app_button.dart';
+import 'package:wordmatch/shared/widgets/app_card.dart';
 import 'package:wordmatch/shared/widgets/app_chip.dart';
 import 'package:wordmatch/shared/widgets/app_logo.dart';
 import 'package:wordmatch/shared/widgets/entrance_reveal.dart';
 import 'package:wordmatch/shared/widgets/gradient_page_header.dart';
+import 'package:wordmatch/shared/widgets/speak_button.dart';
 
 /// 学习 Tab（底部导航「学习」页内容）
 class LearnTab extends ConsumerStatefulWidget {
@@ -180,6 +186,20 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                                     child: EntranceReveal(
                                       delay: const Duration(milliseconds: 130),
                                       child: _buildUnifiedCard(context),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+
+                                  // 今日词汇（原「今日」页合并而来）
+                                  EntranceReveal(
+                                    delay: const Duration(milliseconds: 165),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        _buildTtsBanner(),
+                                        _buildDailyWord(),
+                                      ],
                                     ),
                                   ),
                                   const SizedBox(height: 12),
@@ -834,6 +854,297 @@ class _LearnTabState extends ConsumerState<LearnTab> {
           ],
         ),
       ),
+    );
+  }
+
+  /// 离线语音引擎进度/错误条：引擎就绪后自动隐藏（自「今日」页合并）。
+  Widget _buildTtsBanner() {
+    final colors = context.appColors;
+    return ValueListenableBuilder<bool>(
+      valueListenable: SherpaTtsEngine.instance.ready,
+      builder: (_, isReady, _) {
+        if (isReady) return const SizedBox.shrink();
+        return ValueListenableBuilder<String?>(
+          valueListenable: SherpaTtsEngine.instance.status,
+          builder: (_, status, _) {
+            final isError = status != null && status.contains('失败');
+            if (isError) {
+              return _buildTtsErrorBanner(status);
+            }
+            return ValueListenableBuilder<double>(
+              valueListenable: SherpaTtsEngine.instance.progress,
+              builder: (_, p, _) {
+                final pct = (p * 100).clamp(0, 100).toInt();
+                return Container(
+                  margin: const EdgeInsets.fromLTRB(0, 0, 0, 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: colors.mintBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                        color: colors.mintDeep.withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          value: p > 0 ? p : null,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          p > 0
+                              ? '正在准备离线语音引擎 $pct%（仅需一次）…'
+                              : '正在准备离线语音引擎…',
+                          style: TextStyle(
+                              fontSize: 11, color: colors.mintDeep),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// TTS 解压失败时的错误横幅，带「重试」按钮。
+  Widget _buildTtsErrorBanner(String status) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(0, 0, 0, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF0F0),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE57373).withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline, size: 16, color: Color(0xFFE57373)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              status,
+              style: const TextStyle(fontSize: 11, color: Color(0xFFC62828)),
+            ),
+          ),
+          GestureDetector(
+            onTap: () {
+              // 重新触发解压（ensureReady 内部会清除旧目录后重新提取）
+              SherpaTtsEngine.instance.ensureReady();
+            },
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE57373),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Text(
+                '重试',
+                style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 今日词汇区块（原「今日」页的每日一词卡片）
+  Widget _buildDailyWord() {
+    final wordAsync = ref.watch(dailyWordProvider);
+    final wordOverride = ref.watch(dailyWordOverrideProvider);
+    return wordOverride != null
+        ? _buildWordCard(wordOverride)
+        : wordAsync.when(
+            data: (w) => _buildWordCard(w),
+            loading: () => const SizedBox(
+              height: 140,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (_, _) => const SizedBox.shrink(),
+          );
+  }
+
+  String _dateLabel() {
+    final now = DateTime.now();
+    return '${now.month}月${now.day}日';
+  }
+
+  Widget _buildWordCard(DailyWord w) {
+    final colors = context.appColors;
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      showShadow: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: colors.mintBg,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(children: [
+                  Icon(Icons.star, size: 11, color: colors.mintDeep),
+                  const SizedBox(width: 3),
+                  Text('每日一词 · 高频考点',
+                      style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: colors.mintDeep)),
+                ]),
+              ),
+              const Spacer(),
+              Text(_dateLabel(),
+                  style: TextStyle(fontSize: 10, color: colors.inkFaint)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(w.word,
+                  style: TextStyle(
+                      fontFamily: AppFonts.display,
+                      fontSize: 22, fontWeight: FontWeight.w800, color: colors.ink)),
+              const SizedBox(width: 10),
+              Text(w.phonetic,
+                  style: TextStyle(fontSize: 12, color: colors.inkSoft)),
+              const Spacer(),
+              SpeakButton(
+                text: w.word,
+                color: colors.mintDeep,
+                size: 30,
+                iconSize: 16,
+                icon: Icons.volume_up,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text('${w.pos} ${w.meaning}',
+              style: TextStyle(
+                  fontSize: 13, fontWeight: FontWeight.w600, color: colors.mintDeep)),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: colors.mintBg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: colors.mintLight.withValues(alpha: 0.4)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text('"${w.example}"',
+                          style: TextStyle(fontSize: 12, color: colors.ink, height: 1.6)),
+                    ),
+                    if (w.example.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      SpeakButton(
+                        text: w.example,
+                        color: colors.mintDeep,
+                        size: 28,
+                        iconSize: 14,
+                        icon: Icons.volume_up,
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(w.exampleTrans,
+                    style: TextStyle(fontSize: 12, color: colors.inkSoft, height: 1.6)),
+                if (w.source.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text('📝 ${w.source}',
+                      style: TextStyle(fontSize: 12, color: colors.inkFaint)),
+                ],
+              ],
+            ),
+          ),
+          // 按钮行：换一个 + 加入生词本
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _wordFooterButton(
+                  icon: Icons.refresh_rounded,
+                  label: '换一个',
+                  isPrimary: false,
+                  onTap: () async {
+                    HapticUtil.buttonTap();
+                    final next = await DailyContentService.getRandomWord(w);
+                    if (mounted) {
+                      ref.read(dailyWordOverrideProvider.notifier).set(next);
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _wordFooterButton(
+                  icon: Icons.add_rounded,
+                  label: '加入生词本',
+                  isPrimary: true,
+                  onTap: () async {
+                    HapticUtil.buttonTap();
+                    final storage = ref.read(progressStorageProvider);
+                    await storage.addWrongWord(
+                      wordId: '${w.word}_daily',
+                      bookId: 'daily',
+                      context: '每日一词收藏',
+                    );
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('已将「${w.word}」加入生词本'),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 每日一词卡片底部按钮（统一 AppButton 的紧凑尺寸）
+  Widget _wordFooterButton({
+    required IconData icon,
+    required String label,
+    required bool isPrimary,
+    required VoidCallback onTap,
+  }) {
+    return AppButton(
+      onPressed: onTap,
+      icon: icon,
+      label: label,
+      variant:
+          isPrimary ? AppButtonVariant.primary : AppButtonVariant.secondary,
+      size: AppButtonSize.sm,
     );
   }
 

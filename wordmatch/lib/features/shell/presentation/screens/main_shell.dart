@@ -5,10 +5,9 @@ import 'package:wordmatch/core/theme/design_tokens.dart';
 import 'package:wordmatch/features/feed/presentation/screens/feed_screen.dart';
 import 'package:wordmatch/features/learning/presentation/screens/home_screen.dart';
 import 'package:wordmatch/features/profile/presentation/screens/profile_screen.dart';
-import 'package:wordmatch/features/today/presentation/screens/today_screen.dart';
 import 'package:wordmatch/shared/utils/haptic_util.dart';
 
-/// 应用主框架：底部导航四 Tab（学习 / 今日 / 资讯 / 我的）
+/// 应用主框架：底部导航三 Tab（学习 / 资讯 / 我的）
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -29,10 +28,9 @@ class _MainShellState extends State<MainShell> {
   /// 近白）对比度只有 1.4:1；固定用深墨绿可同时满足两种模式（5.7:1 / 8.8:1）。
   static const Color _capsuleInk = AppColors.ink;
 
-  /// 四个 Tab 页面（保持常驻，IndexedStack 保留状态）
+  /// 三个 Tab 页面（保持常驻，IndexedStack 保留状态）
   final List<Widget> _screens = const [
     LearnTab(),
-    TodayScreen(),
     FeedScreen(),
     ProfileScreen(),
   ];
@@ -81,9 +79,8 @@ class _MainShellState extends State<MainShell> {
         child: Row(
           children: [
             _navItem(0, Icons.menu_book_outlined, Icons.menu_book, '学习'),
-            _navItem(1, Icons.star_outline, Icons.star, '今日'),
-            _navItem(2, Icons.article_outlined, Icons.article, '资讯'),
-            _navItem(3, Icons.person_outline, Icons.person, '我的'),
+            _navItem(1, Icons.article_outlined, Icons.article, '资讯'),
+            _navItem(2, Icons.person_outline, Icons.person, '我的'),
           ],
         ),
       ),
