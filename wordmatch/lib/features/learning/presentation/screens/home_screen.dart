@@ -152,12 +152,10 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                     beginOffset: const Offset(0, -0.12),
                     child: _buildHeader(context),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
 
-                  // 内容区：SliverFillRemaining 会把子级撑到「视口高度」与
-                  // 「内容自然高度」中的较大值。高度富余时由今日计划卡吸收，
-                  // 页面不留大片空白；高度不足时自动回落为可滚动，小屏也不会被
-                  // 底部按钮遮挡。因此换机 / 缩放字体都不会出现固定间距错位。
+                  // 内容区：内容自然高度自上而下排布，超出视口时回落为滚动，
+                  // 小屏也能完整读到每日一词；高度富余时空白留在页面底部。
                   Expanded(
                     child: RefreshIndicator(
                       onRefresh: _initPlan,
@@ -178,21 +176,11 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                                     delay: const Duration(milliseconds: 60),
                                     child: _buildBookTagPanel(context),
                                   ),
-                                  const SizedBox(height: 10),
+                                  const SizedBox(height: 8),
 
-                                  // 整合卡：进度统计 + 今日任务（合并为一张绿色渐变卡）
-                                  // 用 Expanded 吸收富余高度，避免卡片与按钮之间出现空白带。
-                                  Expanded(
-                                    child: EntranceReveal(
-                                      delay: const Duration(milliseconds: 130),
-                                      child: _buildUnifiedCard(context),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-
-                                  // 今日词汇（原「今日」页合并而来）
+                                  // 今日词汇（每日一词）：前置展示，无需滚动即可完整阅读
                                   EntranceReveal(
-                                    delay: const Duration(milliseconds: 165),
+                                    delay: const Duration(milliseconds: 130),
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
@@ -202,14 +190,14 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: 8),
 
-                                  // 每局词数（调整入口收进计划设置），紧贴底部操作区
+                                  // 今日计划卡：自然高度紧凑呈现，不再拉伸吸满剩余空间
                                   EntranceReveal(
                                     delay: const Duration(milliseconds: 200),
-                                    child: _buildPairCountSummary(),
+                                    child: _buildUnifiedCard(context),
                                   ),
-                                  const SizedBox(height: AppSpacing.lg),
+                                  const SizedBox(height: AppSpacing.sm),
                                 ],
                               ),
                             ),
@@ -583,7 +571,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -609,6 +597,30 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                             fontSize: 15,
                             fontWeight: FontWeight.w700)),
                     const Spacer(),
+                    // 「每局词数」摘要内联进头部行（原独立一行，省一行高度），点击同样进入计划设置
+                    InkWell(
+                      onTap: () {
+                        HapticUtil.buttonTap();
+                        _showPlanSettings();
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.view_module_rounded,
+                                size: 13, color: colors.inkSoft),
+                            const SizedBox(width: 4),
+                            Text('每局 $_pairCount 对',
+                                style: TextStyle(
+                                    fontSize: 11, color: colors.inkSoft)),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 2),
                     InkWell(
                       onTap: () {
                         HapticUtil.buttonTap();
@@ -616,8 +628,8 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                       },
                       borderRadius: BorderRadius.circular(10),
                       child: Container(
-                        width: 40,
-                        height: 40,
+                        width: 32,
+                        height: 32,
                         decoration: BoxDecoration(
                           color: colors.mintDeep.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(10),
@@ -625,12 +637,12 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                               color: colors.mintDeep.withValues(alpha: 0.18)),
                         ),
                         child: Icon(Icons.tune_rounded,
-                            size: 18, color: colors.mintDeep),
+                            size: 16, color: colors.mintDeep),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 // 3 个进度统计（玻璃拟态）
                 Row(
                   children: [
@@ -649,7 +661,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                 // 渐变分隔线
                 Container(
                   height: 1,
-                  margin: const EdgeInsets.symmetric(vertical: 10),
+                  margin: const EdgeInsets.symmetric(vertical: 6),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
@@ -660,9 +672,6 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                     ),
                   ),
                 ),
-                // 富余高度集中到卡片内部：任务卡贴卡片底部，
-                // 卡片随屏幕变高时不会出现「内容挤在顶部、下方一片空」。
-                const Spacer(),
                 // 2 个任务卡（并排，可点击）
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -673,9 +682,9 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                         num: newTarget,
                         label: '今日新词',
                         cta: learnedDone
-                            ? '已完成 $newTarget/$newTarget ✓'
+                            ? '已完成 ✓'
                             : (newLearned > 0
-                                ? '继续学习 $newLearned/$newTarget →'
+                                ? '继续 $newLearned/$newTarget'
                                 : '开始学习 →'),
                         isPrimary: !learnedDone,
                         onTap: learnedDone
@@ -698,7 +707,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                         label: '今日复习',
                         cta: reviewDone
                             ? '已完成 ✓'
-                            : (reviewTarget > 0 ? '开始复习 →' : '今日无需复习'),
+                            : (reviewTarget > 0 ? '开始复习 →' : '无需复习'),
                         isPrimary: false,
                         onTap: (reviewTarget > 0 && !reviewDone)
                             ? () {
@@ -722,7 +731,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
   Widget _buildUcStat(String num, String label, bool isMaster) {
     final colors = context.appColors;
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       decoration: BoxDecoration(
         gradient: isMaster
             ? LinearGradient(
@@ -747,12 +756,12 @@ class _LearnTabState extends ConsumerState<LearnTab> {
           Text(num,
               style: TextStyle(
                   fontFamily: AppFonts.display,
-                  fontSize: 20,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: colors.mintDeep,
                   height: 1,
                   letterSpacing: -0.5)),
-          const SizedBox(height: 3),
+          const SizedBox(height: 2),
           Text(label,
               style: TextStyle(
                   fontSize: 10,
@@ -763,7 +772,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
     );
   }
 
-  /// 整合卡：单个任务卡（可点击）
+  /// 整合卡：单个任务卡（可点击，紧凑两行式：图标+标签+状态 / 大数字）
   Widget _buildUcTask({
     required IconData icon,
     required int num,
@@ -773,9 +782,17 @@ class _LearnTabState extends ConsumerState<LearnTab> {
     required VoidCallback? onTap,
   }) {
     final colors = context.appColors;
+    // 主卡 CTA：浅色下把品牌绿压深保证小字可读；深色下用提亮绿。
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ctaColor = isPrimary
+        ? (isDark
+            ? colors.mintDeep
+            : Color.alphaBlend(
+                Colors.black.withValues(alpha: 0.25), colors.mintDeep))
+        : colors.inkSoft;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
@@ -790,7 +807,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                 )
               : null,
           color: isPrimary ? null : colors.card,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isPrimary
                 ? colors.mintDeep.withValues(alpha: 0.32)
@@ -800,57 +817,54 @@ class _LearnTabState extends ConsumerState<LearnTab> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 26,
-              height: 26,
-              decoration: BoxDecoration(
-                gradient: isPrimary
-                    ? LinearGradient(
-                        colors: [colors.mintLight, colors.mintDeep],
-                      )
-                    : null,
-                color: isPrimary ? null : colors.mintBg,
-                borderRadius: BorderRadius.circular(8),
-                border: isPrimary
-                    ? null
-                    : Border.all(
-                        color: colors.mintDeep.withValues(alpha: 0.18)),
-              ),
-              child: Icon(icon,
-                  size: 15, color: isPrimary ? colors.ink : colors.mintDeep),
+            Row(
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    gradient: isPrimary
+                        ? LinearGradient(
+                            colors: [colors.mintLight, colors.mintDeep],
+                          )
+                        : null,
+                    color: isPrimary ? null : colors.mintBg,
+                    borderRadius: BorderRadius.circular(7),
+                    border: isPrimary
+                        ? null
+                        : Border.all(
+                            color: colors.mintDeep.withValues(alpha: 0.18)),
+                  ),
+                  child: Icon(icon,
+                      size: 13,
+                      color: isPrimary ? colors.ink : colors.mintDeep),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: colors.ink)),
+                ),
+                Text(cta,
+                    style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: ctaColor)),
+              ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text('$num',
                 style: TextStyle(
                     fontFamily: AppFonts.display,
-                    fontSize: 24,
+                    fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: colors.ink,
                     height: 1,
                     letterSpacing: -0.8)),
-            const SizedBox(height: 2),
-            Text(label,
-                style: TextStyle(
-                    fontSize: 11,
-                    color: colors.inkSoft,
-                    fontWeight: FontWeight.w500)),
-            const SizedBox(height: 8),
-            // 主 CTA：浅色下把品牌绿压深保证小字可读；深色下用提亮绿。
-            Builder(builder: (context) {
-              final isDark = Theme.of(context).brightness == Brightness.dark;
-              final ctaColor = isPrimary
-                  ? (isDark
-                      ? colors.mintDeep
-                      : Color.alphaBlend(
-                          Colors.black.withValues(alpha: 0.25),
-                          colors.mintDeep))
-                  : colors.inkSoft;
-              return Text(cta,
-                  style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: ctaColor));
-            }),
           ],
         ),
       ),
@@ -986,7 +1000,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
   Widget _buildWordCard(DailyWord w) {
     final colors = context.appColors;
     return AppCard(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       showShadow: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1012,9 +1026,25 @@ class _LearnTabState extends ConsumerState<LearnTab> {
               const Spacer(),
               Text(_dateLabel(),
                   style: TextStyle(fontSize: 10, color: colors.inkFaint)),
+              // 「换一个」收进头部行：图标化，省一整行按钮高度
+              InkWell(
+                onTap: () async {
+                  HapticUtil.buttonTap();
+                  final next = await DailyContentService.getRandomWord(w);
+                  if (mounted) {
+                    ref.read(dailyWordOverrideProvider.notifier).set(next);
+                  }
+                },
+                borderRadius: BorderRadius.circular(14),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Icon(Icons.refresh_rounded,
+                      size: 16, color: colors.inkSoft),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -1034,6 +1064,40 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                 iconSize: 16,
                 icon: Icons.volume_up,
               ),
+              const SizedBox(width: 8),
+              // 「加入生词本」图标化（发音按钮右侧）
+              InkWell(
+                onTap: () async {
+                  HapticUtil.buttonTap();
+                  final storage = ref.read(progressStorageProvider);
+                  await storage.addWrongWord(
+                    wordId: '${w.word}_daily',
+                    bookId: 'daily',
+                    context: '每日一词收藏',
+                  );
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('已将「${w.word}」加入生词本'),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                },
+                borderRadius: BorderRadius.circular(15),
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: colors.mintBg,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: colors.mintDeep.withValues(alpha: 0.25)),
+                  ),
+                  child: Icon(Icons.add_rounded,
+                      size: 16, color: colors.mintDeep),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 4),
@@ -1042,7 +1106,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                   fontSize: 13, fontWeight: FontWeight.w600, color: colors.mintDeep)),
           const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: colors.mintBg,
               borderRadius: BorderRadius.circular(12),
@@ -1056,6 +1120,8 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                   children: [
                     Expanded(
                       child: Text('"${w.example}"',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 12, color: colors.ink, height: 1.6)),
                     ),
                     if (w.example.isNotEmpty) ...[
@@ -1072,114 +1138,25 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                 ),
                 const SizedBox(height: 4),
                 Text(w.exampleTrans,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: colors.inkSoft, height: 1.6)),
                 if (w.source.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text('📝 ${w.source}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: colors.inkFaint)),
                 ],
               ],
             ),
-          ),
-          // 按钮行：换一个 + 加入生词本
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _wordFooterButton(
-                  icon: Icons.refresh_rounded,
-                  label: '换一个',
-                  isPrimary: false,
-                  onTap: () async {
-                    HapticUtil.buttonTap();
-                    final next = await DailyContentService.getRandomWord(w);
-                    if (mounted) {
-                      ref.read(dailyWordOverrideProvider.notifier).set(next);
-                    }
-                  },
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _wordFooterButton(
-                  icon: Icons.add_rounded,
-                  label: '加入生词本',
-                  isPrimary: true,
-                  onTap: () async {
-                    HapticUtil.buttonTap();
-                    final storage = ref.read(progressStorageProvider);
-                    await storage.addWrongWord(
-                      wordId: '${w.word}_daily',
-                      bookId: 'daily',
-                      context: '每日一词收藏',
-                    );
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('已将「${w.word}」加入生词本'),
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
-                    }
-                  },
-                ),
-              ),
-            ],
           ),
         ],
       ),
     );
   }
 
-  /// 每日一词卡片底部按钮（统一 AppButton 的紧凑尺寸）
-  Widget _wordFooterButton({
-    required IconData icon,
-    required String label,
-    required bool isPrimary,
-    required VoidCallback onTap,
-  }) {
-    return AppButton(
-      onPressed: onTap,
-      icon: icon,
-      label: label,
-      variant:
-          isPrimary ? AppButtonVariant.primary : AppButtonVariant.secondary,
-      size: AppButtonSize.sm,
-    );
-  }
-
-  /// 每局词数摘要（具体调整统一到计划设置弹窗）
-  Widget _buildPairCountSummary() {
-    final colors = context.appColors;
-    return Align(
-      alignment: Alignment.centerRight,
-      child: InkWell(
-        onTap: () {
-          HapticUtil.buttonTap();
-          _showPlanSettings();
-        },
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.view_module_rounded,
-                  size: 14, color: colors.inkSoft),
-              const SizedBox(width: 5),
-              Text('每局 $_pairCount 对',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: colors.inkSoft)),
-              Icon(Icons.chevron_right_rounded,
-                  size: 16, color: colors.inkFaint),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  /// 每局词数摘要已内联进今日计划卡头部行（见 _buildUnifiedCard）。
 
   /// 渐变主按钮（统一 AppButton，品牌渐变）
   Widget _buildGradientButton({

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -221,27 +220,21 @@ class _ImportWordbookScreenState extends ConsumerState<ImportWordbookScreen> {
   /// - `.txt`：读取原始文本，适合用 AI 清洗
   Future<void> _pickFile() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['txt', 'json', 'csv'],
-        allowMultiple: false,
-        withData: true,
       );
-      if (result == null || result.files.isEmpty) return; // 用户取消
+      if (result.isEmpty) return; // 用户取消
 
-      final file = result.files.single;
-      if (file.bytes == null && file.path == null) {
+      final file = result.single;
+
+      // 读取文件内容（v13 起 PlatformFile 统一通过 readAsBytes 读取）
+      String content;
+      try {
+        content = utf8.decode(await file.readAsBytes());
+      } catch (_) {
         setState(() => _error = '无法读取所选文件');
         return;
-      }
-
-      // 优先用内存 bytes，否则从路径读取
-      String content;
-      if (file.bytes != null) {
-        content = utf8.decode(file.bytes!);
-      } else {
-        final data = await File(file.path!).readAsBytes();
-        content = utf8.decode(data);
       }
       content = content.trim();
       if (content.isEmpty) {

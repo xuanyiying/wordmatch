@@ -6,8 +6,8 @@ source 'https://mirrors.tuna.tsinghua.edu.cn/git/CocoaPods/Specs.git'
 # 备用：华为云镜像
 # source 'https://mirrors.huaweicloud.com/cocoapods/Specs.git'
 
-# Uncomment this line to define a global platform for your project
-platform :ios, '13.0'
+# file_picker_darwin 要求最低 iOS 14.0；本项目实际部署目标为 26.0，无影响
+platform :ios, '14.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'

@@ -10,9 +10,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class SecureStorageService {
   SecureStorageService._();
 
-  static const FlutterSecureStorage _storage = FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
-  );
+  // v11 起 EncryptedSharedPreferences 后端已移除，使用默认自定义加密存储
+  // （v10+ 会自动把旧 EncryptedSharedPreferences 数据迁移到新后端）
+  static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
   static const _apiKeyKey = 'ai_api_key';
 
