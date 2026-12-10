@@ -152,7 +152,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                     beginOffset: const Offset(0, -0.12),
                     child: _buildHeader(context),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
 
                   // 内容区：内容自然高度自上而下排布，超出视口时回落为滚动，
                   // 小屏也能完整读到每日一词；高度富余时空白留在页面底部。
@@ -176,7 +176,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                                     delay: const Duration(milliseconds: 60),
                                     child: _buildBookTagPanel(context),
                                   ),
-                                  const SizedBox(height: 8),
+                                  const SizedBox(height: 6),
 
                                   // 今日词汇（每日一词）：前置展示，无需滚动即可完整阅读
                                   EntranceReveal(
@@ -190,14 +190,13 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(height: 8),
+                                  const SizedBox(height: 6),
 
                                   // 今日计划卡：自然高度紧凑呈现，不再拉伸吸满剩余空间
                                   EntranceReveal(
                                     delay: const Duration(milliseconds: 200),
                                     child: _buildUnifiedCard(context),
                                   ),
-                                  const SizedBox(height: AppSpacing.sm),
                                 ],
                               ),
                             ),
@@ -229,9 +228,9 @@ class _LearnTabState extends ConsumerState<LearnTab> {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(
         AppSizes.pagePaddingH,
-        AppSpacing.md,
+        AppSpacing.sm,
         AppSizes.pagePaddingH,
-        AppSpacing.md,
+        AppSpacing.sm,
       ),
       color: colors.background,
       child: SafeArea(
@@ -571,7 +570,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -731,7 +730,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
   Widget _buildUcStat(String num, String label, bool isMaster) {
     final colors = context.appColors;
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       decoration: BoxDecoration(
         gradient: isMaster
             ? LinearGradient(
@@ -794,7 +793,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(9),
         decoration: BoxDecoration(
           gradient: isPrimary
               ? LinearGradient(
@@ -860,7 +859,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
             Text('$num',
                 style: TextStyle(
                     fontFamily: AppFonts.display,
-                    fontSize: 20,
+                    fontSize: 18,
                     fontWeight: FontWeight.w800,
                     color: colors.ink,
                     height: 1,
@@ -1000,7 +999,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
   Widget _buildWordCard(DailyWord w) {
     final colors = context.appColors;
     return AppCard(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(10),
       showShadow: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1044,7 +1043,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -1104,7 +1103,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
           Text('${w.pos} ${w.meaning}',
               style: TextStyle(
                   fontSize: 13, fontWeight: FontWeight.w600, color: colors.mintDeep)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
@@ -1137,17 +1136,13 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(w.exampleTrans,
+                // 译文与出处合并为一行区域（限 2 行），节省卡片高度
+                Text(w.source.isEmpty
+                        ? w.exampleTrans
+                        : '${w.exampleTrans}  📝 ${w.source}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: colors.inkSoft, height: 1.6)),
-                if (w.source.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text('📝 ${w.source}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: colors.inkFaint)),
-                ],
               ],
             ),
           ),
