@@ -61,6 +61,13 @@ class SherpaTtsEngine {
   String? _modelRootPath;
   String? _lastWavPath;
 
+  /// 朗读序号：每次 stop() 递增，串行播放循环据此判断是否被中断。
+  int _speakGeneration = 0;
+
+  /// 停止信号：stop() 时广播，用于解除「等待单句播完」的阻塞。
+  final StreamController<void> _stopNotifier =
+      StreamController<void>.broadcast();
+
   /// 模型根目录：`<supportDir>/sherpa-tts/vits-piper-en_US-lessac-medium`
   Future<String> _modelRoot() async {
     if (_modelRootPath != null) return _modelRootPath!;
@@ -257,6 +264,118 @@ class SherpaTtsEngine {
     return _speakSingle(t, speed: speed);
   }
 
+  /// 串行朗读长文本（整篇文章用）：逐句合成 → 播放 → 等该句真正播完 → 下一句。
+  ///
+  /// 与 [speak] 的区别：[speak] 的分句分支只负责「合成 + 触发播放」，每句播放
+  /// 是异步的且下一句会立即 stop 掉上一句，最终只能听到最后一句。整篇朗读必须
+  /// 等每一句播放完成再进入下一句，因此走本方法。
+  ///
+  /// [onSegment] 回调每句开始播放时触发（index 从 0 起），供 UI 高亮当前段落。
+  /// [onDone] 在整篇自然播放结束（未被 stop）时触发一次。
+  /// 返回是否至少成功播放了一句。stop() 会中断循环并令本方法返回。
+  Future<bool> speakSequentially(
+    String text, {
+    double speed = 1.0,
+    void Function(int index)? onSegment,
+    void Function()? onDone,
+  }) async {
+    final t = text.trim();
+    if (t.isEmpty) return false;
+
+    if (!ready.value) {
+      final ok = await ensureReady().timeout(
+        const Duration(seconds: 20),
+        onTimeout: () => false,
+      );
+      if (!ok || !ready.value) return false;
+    }
+
+    final generation = ++_speakGeneration;
+    final segments = splitSentences(t);
+    if (segments.isEmpty) return false;
+
+    _player ??= AudioPlayer();
+    var anyPlayed = false;
+    for (var i = 0; i < segments.length; i++) {
+      if (generation != _speakGeneration) return anyPlayed; // 被 stop 中断
+      onSegment?.call(i);
+      final played = await _speakSingleThenWait(
+        segments[i],
+        speed: speed,
+        generation: generation,
+      );
+      if (played) anyPlayed = true;
+    }
+
+    // 整篇自然播完（未被中断）才回调完成，供 UI 复位播放按钮
+    if (generation == _speakGeneration) onDone?.call();
+    return anyPlayed;
+  }
+
+  /// 合成单句并「等其播放完成后」返回。
+  ///
+  /// audioplayers 的 [AudioPlayer.play] 只表示开始播放、立即返回，需监听
+  /// onPlayerComplete 才知道真正播完；同时监听 [_stopNotifier] 以便在 stop() 时
+  /// 立即解除等待。generation 变化（新的朗读或 stop）时本句视为作废。
+  Future<bool> _speakSingleThenWait(
+    String text, {
+    double speed = 1.0,
+    required int generation,
+  }) async {
+    try {
+      await _ensureTts();
+      if (_tts == null) return false;
+
+      final audio = _tts!.generateWithConfig(
+        text: text,
+        config: sherpa_onnx.OfflineTtsGenerationConfig(
+          sid: 0,
+          speed: speed,
+          silenceScale: 0.2,
+        ),
+      );
+      if (generation != _speakGeneration) return false;
+      if (audio.samples.isEmpty || audio.sampleRate == 0) return false;
+
+      final wav = await _wavPath();
+      final ok = sherpa_onnx.writeWave(
+        filename: wav,
+        samples: audio.samples,
+        sampleRate: audio.sampleRate,
+      );
+      if (!ok || generation != _speakGeneration) return false;
+
+      _player ??= AudioPlayer();
+      await _player!.stop();
+      if (generation != _speakGeneration) return false;
+
+      final finished = Completer<void>();
+      late final StreamSubscription<void> completeSub;
+      late final StreamSubscription<void> stopSub;
+      void finish() {
+        if (!finished.isCompleted) finished.complete();
+      }
+
+      completeSub = _player!.onPlayerComplete.listen((_) => finish());
+      stopSub = _stopNotifier.stream.listen((_) => finish());
+      try {
+        await _player!.play(DeviceFileSource(wav));
+        // 兜底超时：极端情况下（如后台被挂起）complete 事件未到达，避免永久阻塞
+        await finished.future.timeout(
+          const Duration(seconds: 120),
+          onTimeout: () {},
+        );
+      } finally {
+        await completeSub.cancel();
+        await stopSub.cancel();
+      }
+      return generation == _speakGeneration;
+    } catch (e, st) {
+      debugPrint('[SherpaTts] speakSequentially error: $e\n$st');
+      return false;
+    }
+  }
+
   /// 合成并播放单段文本（每段应保持较短，合成在毫秒级）。
   Future<bool> _speakSingle(String text, {double speed = 1.0}) async {
     try {
@@ -331,8 +450,11 @@ class SherpaTtsEngine {
     return result;
   }
 
-  /// 停止当前播放。
+  /// 停止当前播放（含串行朗读 speakSequentially）。
   Future<void> stop() async {
+    // 递增序号 + 广播停止信号：让正在等待「单句播完」的串行循环立即解除阻塞
+    _speakGeneration++;
+    _stopNotifier.add(null);
     try {
       await _player?.stop();
     } catch (_) {}
@@ -365,6 +487,7 @@ class SherpaTtsEngine {
 
   /// 释放资源（App 退出时调用）。
   Future<void> dispose() async {
+    _speakGeneration++;
     try {
       _tts?.free();
     } catch (_) {}
@@ -373,5 +496,6 @@ class SherpaTtsEngine {
       await _player?.dispose();
     } catch (_) {}
     _player = null;
+    _stopNotifier.close();
   }
 }

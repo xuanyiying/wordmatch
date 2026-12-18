@@ -141,6 +141,43 @@ class PronunciationService {
     return false;
   }
 
+  /// 串行朗读整篇英文文本（资讯文章用）。
+  ///
+  /// 优先用 sherpa 离线引擎逐句播放（每句真正播完再进入下一句）；引擎不可用或
+  /// 全部句子播放失败时，回退到系统 flutter_tts 整段朗读。
+  /// [onSegment] 每句开始播放时回调（index 从 0 起），[onDone] 自然播完时回调。
+  /// 返回是否至少有一路引擎成功受理播放。
+  static Future<bool> speakArticle(
+    String text, {
+    void Function(int index)? onSegment,
+    void Function()? onDone,
+  }) async {
+    final cleaned = _sanitizeForTts(text);
+    if (cleaned.isEmpty) return false;
+
+    final sherpaOk = await SherpaTtsEngine.instance.speakSequentially(
+      cleaned,
+      speed: 0.92,
+      onSegment: onSegment,
+      onDone: onDone,
+    );
+    if (sherpaOk) return true;
+
+    // sherpa 未就绪或整篇失败：回退系统 TTS 整段朗读
+    debugPrint('PronunciationService: sherpa 串行朗读未成功，回退 flutter_tts');
+    try {
+      await _ensureTts();
+      await _flutterTts.stop();
+      final r = await _flutterTts.speak(cleaned);
+      final ok = r == true || r == 1;
+      if (ok) onDone?.call();
+      return ok;
+    } catch (e) {
+      debugPrint('PronunciationService: flutter_tts 朗读失败: $e');
+      return false;
+    }
+  }
+
   /// 停止当前播放（真人音频 + sherpa 离线 TTS + 系统 TTS 都停）
   static Future<void> stop() async {
     try {

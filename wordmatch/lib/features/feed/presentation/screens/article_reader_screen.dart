@@ -4,8 +4,10 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:markdown/markdown.dart' as md;
 
+import 'package:wordmatch/core/audio/pronunciation_service.dart';
 import 'package:wordmatch/core/theme/app_color_scheme.dart';
 import 'package:wordmatch/features/feed/data/repositories/feed_repository.dart';
+import 'package:wordmatch/features/feed/data/services/article_translation_service.dart';
 import 'package:wordmatch/features/feed/data/services/dictionary_service.dart';
 import 'package:wordmatch/features/feed/data/services/semantic_annotator_service.dart';
 import 'package:wordmatch/features/feed/data/services/word_frequency_service.dart';
@@ -86,10 +88,37 @@ class _ArticleReaderScreenState extends ConsumerState<ArticleReaderScreen> {
   /// 各 prose 段落的 key（长按时借 RenderParagraph 把坐标换成字符偏移）
   final Map<int, GlobalKey> _paraKeys = {};
 
+  // ============ 朗读 / 翻译 ============
+
+  /// 是否正在朗读全文
+  bool _speaking = false;
+
+  /// 正在朗读的句子序号（ sherpa 回调，用于顶栏进度提示）
+  int _speakingSegment = 0;
+
+  /// 翻译进行中
+  bool _translating = false;
+
+  /// 译文全文（null 表示尚未翻译/未缓存）
+  String? _translation;
+
+  /// 是否展示译文视图（与原文划词视图切换）
+  bool _showTranslation = false;
+
+  /// 翻译失败提示（如未配置 AI / 额度不足）
+  String? _translationError;
+
   @override
   void initState() {
     super.initState();
     _bootstrap();
+  }
+
+  @override
+  void dispose() {
+    // 离开页面停止朗读，避免后台继续播放下一句
+    PronunciationService.stop();
+    super.dispose();
   }
 
   Future<void> _bootstrap() async {
@@ -393,6 +422,83 @@ class _ArticleReaderScreenState extends ConsumerState<ArticleReaderScreen> {
     return text;
   }
 
+  // ============ 朗读 / 翻译 ============
+
+  /// 朗读正文（标题 + 各 prose 段落拼成纯文本）；再次点击停止。
+  Future<void> _toggleSpeak() async {
+    if (_speaking) {
+      await PronunciationService.stop();
+      if (mounted) setState(() => _speaking = false);
+      return;
+    }
+    final text = [
+      _article?.title ?? '',
+      ..._proseBlocks,
+    ].where((s) => s.trim().isNotEmpty).join('. ');
+    if (text.isEmpty) return;
+
+    setState(() {
+      _speaking = true;
+      _speakingSegment = 0;
+    });
+    final ok = await PronunciationService.speakArticle(
+      text,
+      onSegment: (i) {
+        if (mounted) setState(() => _speakingSegment = i);
+      },
+      onDone: () {
+        if (mounted) setState(() => _speaking = false);
+      },
+    );
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => _speaking = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('朗读失败：语音引擎不可用'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+    // 成功路径由 onDone（自然播完）或再次点击（stop）复位 _speaking，
+    // 不在 await 后无条件复位，避免与「停止后立刻重新朗读」产生竞态。
+  }
+
+  /// 翻译全文：有缓存直接展示；否则调用 AI。再次点击在原文/译文间切换。
+  Future<void> _toggleTranslate() async {
+    if (_translation != null) {
+      setState(() => _showTranslation = !_showTranslation);
+      return;
+    }
+    setState(() {
+      _translating = true;
+      _translationError = null;
+    });
+    final text = await ArticleTranslationService.translateArticle(
+      sourceId: widget.args.source.name,
+      articleId: widget.args.id,
+      paragraphs: _proseBlocks,
+    );
+    if (!mounted) return;
+    setState(() {
+      _translating = false;
+      if (text != null && text.isNotEmpty) {
+        _translation = text;
+        _showTranslation = true;
+      } else {
+        _translationError = '翻译不可用（请检查 AI 配置或额度）';
+      }
+    });
+    if (_translationError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_translationError!),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
   // ============ UI ============
 
   @override
@@ -411,6 +517,32 @@ class _ArticleReaderScreenState extends ConsumerState<ArticleReaderScreen> {
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: colors.ink),
         ),
         actions: [
+          // 朗读全文 / 停止朗读
+          IconButton(
+            onPressed: _loadingArticle ? null : _toggleSpeak,
+            icon: Icon(_speaking ? Icons.stop_circle_outlined : Icons.volume_up_outlined),
+            color: _speaking ? colors.mintDeep : colors.inkSoft,
+            tooltip: _speaking
+                ? '停止朗读（第 ${_speakingSegment + 1} 句）'
+                : '朗读全文',
+          ),
+          // 翻译全文 / 原文↔译文切换
+          IconButton(
+            onPressed: _loadingArticle || _translating ? null : _toggleTranslate,
+            icon: _translating
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(_showTranslation
+                    ? Icons.article_outlined
+                    : Icons.translate_outlined),
+            color: _showTranslation ? colors.mintDeep : colors.inkSoft,
+            tooltip: _translating
+                ? '翻译中…'
+                : (_showTranslation ? '查看原文' : '翻译全文'),
+          ),
           // 应用内 WebView 查看原文（GitHub 仓库页 / dev.to 文章页等）
           if ((_article?.url ?? '').isNotEmpty)
             IconButton(
@@ -476,6 +608,11 @@ class _ArticleReaderScreenState extends ConsumerState<ArticleReaderScreen> {
       color: colors.ink,
     );
 
+    // 译文视图：与原文划词视图互斥切换
+    if (_showTranslation && _translation != null) {
+      return _buildTranslationView(article, colors);
+    }
+
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       child: Column(
@@ -529,6 +666,61 @@ class _ArticleReaderScreenState extends ConsumerState<ArticleReaderScreen> {
           Center(
             child: Text(
               'Content from ${article.source.label} · 仅供学习交流',
+              style: TextStyle(fontSize: 11, color: colors.inkFaint),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 译文视图：中文全文（按段落空行分隔），顶部提供「返回原文」按钮。
+  Widget _buildTranslationView(ArticleContent article, AppColorScheme colors) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.translate_outlined, size: 16, color: colors.mintDeep),
+              const SizedBox(width: 6),
+              Text(
+                '中文译文',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: colors.mintDeep,
+                ),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () => setState(() => _showTranslation = false),
+                icon: const Icon(Icons.article_outlined, size: 16),
+                label: const Text('原文'),
+                style: TextButton.styleFrom(foregroundColor: colors.inkSoft),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            article.title,
+            style: TextStyle(
+              fontSize: 20,
+              height: 1.35,
+              fontWeight: FontWeight.w800,
+              color: colors.ink,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            _translation ?? '',
+            style: TextStyle(fontSize: 16, height: 1.8, color: colors.ink),
+          ),
+          const SizedBox(height: 20),
+          Center(
+            child: Text(
+              '机器翻译仅供参考 · 仅供学习交流',
               style: TextStyle(fontSize: 11, color: colors.inkFaint),
             ),
           ),
