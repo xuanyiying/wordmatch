@@ -35,11 +35,7 @@ Future<void> _runApp() async {
   final savedUrl = prefs.getString('ai_api_url');
   final savedModel = prefs.getString('ai_model_name');
   if (savedKey.isNotEmpty) {
-    AiCleanService.configure(
-      savedKey,
-      url: savedUrl,
-      modelName: savedModel,
-    );
+    AiCleanService.configure(savedKey, url: savedUrl, modelName: savedModel);
   }
 
   // 检查是否首次启动（未完成引导）
@@ -53,9 +49,9 @@ Future<void> _runApp() async {
   // 解决国产 ROM（小米/华为等）系统 TTS 缺英文语音包导致发音无声的问题
   unawaited(SherpaTtsEngine.instance.ensureReady());
 
-  runApp(ProviderScope(
-    child: WordMatchApp(isFirstLaunch: !onboardingCompleted),
-  ));
+  runApp(
+    ProviderScope(child: WordMatchApp(isFirstLaunch: !onboardingCompleted)),
+  );
 }
 
 class WordMatchApp extends ConsumerStatefulWidget {
@@ -129,9 +125,9 @@ class _WordMatchAppState extends ConsumerState<WordMatchApp>
             : (child ?? const SizedBox.shrink());
         // 全局字体缩放：覆盖系统 textScaler，使所有页面字号按统一比例缩放
         return MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(fontScale),
-          ),
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(fontScale)),
           child: content,
         );
       },

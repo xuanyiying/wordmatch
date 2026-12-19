@@ -94,13 +94,15 @@ class _LearnTabState extends ConsumerState<LearnTab> {
       // 直接通过仓库加载词库（绕过 wordListProvider，避免 Riverpod 状态卡死）
       final bookId = ref.read(currentBookIdProvider);
       final repo = ref.read(wordbookRepositoryProvider);
-      final words = await repo.loadBook(bookId).timeout(
-        const Duration(seconds: 10),
-        onTimeout: () {
-          debugPrint('[_initPlan] 词库加载超时!');
-          return <Word>[];
-        },
-      );
+      final words = await repo
+          .loadBook(bookId)
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () {
+              debugPrint('[_initPlan] 词库加载超时!');
+              return <Word>[];
+            },
+          );
 
       if (words.isNotEmpty) {
         final allProgress = storage.getAllProgress();
@@ -152,7 +154,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                     beginOffset: const Offset(0, -0.12),
                     child: _buildHeader(context),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
 
                   // 内容区：内容自然高度自上而下排布，超出视口时回落为滚动，
                   // 小屏也能完整读到每日一词；高度富余时空白留在页面底部。
@@ -176,7 +178,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                                     delay: const Duration(milliseconds: 60),
                                     child: _buildBookTagPanel(context),
                                   ),
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: 4),
 
                                   // 今日词汇（每日一词）：前置展示，无需滚动即可完整阅读
                                   EntranceReveal(
@@ -190,7 +192,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: 4),
 
                                   // 今日计划卡：自然高度紧凑呈现，不再拉伸吸满剩余空间
                                   EntranceReveal(
@@ -228,9 +230,9 @@ class _LearnTabState extends ConsumerState<LearnTab> {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(
         AppSizes.pagePaddingH,
-        AppSpacing.sm,
+        AppSpacing.xs,
         AppSizes.pagePaddingH,
-        AppSpacing.sm,
+        AppSpacing.xs,
       ),
       color: colors.background,
       child: SafeArea(
@@ -266,11 +268,9 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                   _startNewWordLearning(context);
                 },
                 icon: Icons.auto_stories_rounded,
-                label:
-                    '开始学习 (${_dailyTask?.newWordsTarget ?? 0}词) →',
+                label: '开始学习 (${_dailyTask?.newWordsTarget ?? 0}词) →',
               )
-            else if (_dailyTask != null &&
-                _dailyTask!.reviewWords.isNotEmpty)
+            else if (_dailyTask != null && _dailyTask!.reviewWords.isNotEmpty)
               _buildGradientButton(
                 onPressed: () {
                   HapticUtil.buttonTap();
@@ -302,13 +302,13 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                             arguments: WordChainStoryArgs(
                               todaysWords: _dailyTask!.newWords,
                               bookName: _bookName(
-                                  ref.read(currentBookIdProvider)),
+                                ref.read(currentBookIdProvider),
+                              ),
                             ),
                           );
                         },
                         icon: Icons.menu_book_rounded,
-                        label:
-                            '词串烧 (${_dailyTask!.newWords.length}词)',
+                        label: '词串烧 (${_dailyTask!.newWords.length}词)',
                       ),
                     ),
                   ],
@@ -333,10 +333,8 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                           );
                         },
                         icon: Icons.swipe_rounded,
-                        label: '摸鱼刷词 (${[
-                          ...?_dailyTask?.reviewWords,
-                          ...?_dailyTask?.newWords,
-                        ].length}词)',
+                        label:
+                            '摸鱼刷词 (${[...?_dailyTask?.reviewWords, ...?_dailyTask?.newWords].length}词)',
                       ),
                     ),
                   ],
@@ -365,8 +363,8 @@ class _LearnTabState extends ConsumerState<LearnTab> {
     final currentBookId = ref.read(currentBookIdProvider);
     final currentBook = _books.firstWhere(
       (b) => b.id == currentBookId,
-      orElse: () => const BookInfo(
-          id: '', name: '', wordCount: 0, available: true),
+      orElse: () =>
+          const BookInfo(id: '', name: '', wordCount: 0, available: true),
     );
 
     return Column(
@@ -375,22 +373,25 @@ class _LearnTabState extends ConsumerState<LearnTab> {
         // 标题行
         Row(
           children: [
-            Icon(Icons.library_books_outlined,
-                size: 14, color: colors.ink),
+            Icon(Icons.library_books_outlined, size: 14, color: colors.ink),
             const SizedBox(width: 5),
-            Text('词库',
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: colors.ink)),
+            Text(
+              '词库',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: colors.ink,
+              ),
+            ),
             const Spacer(),
             if (currentBook.id.isNotEmpty)
               Text(
                 '${currentBook.name} · ${currentBook.wordCount}词',
                 style: TextStyle(
-                    fontSize: 11,
-                    color: colors.inkSoft,
-                    fontWeight: FontWeight.w500),
+                  fontSize: 11,
+                  color: colors.inkSoft,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
           ],
         ),
@@ -436,8 +437,9 @@ class _LearnTabState extends ConsumerState<LearnTab> {
     return InkWell(
       onTap: () async {
         HapticUtil.buttonTap();
-        final result =
-            await Navigator.of(context).pushNamed(AppRouter.importWordbook);
+        final result = await Navigator.of(
+          context,
+        ).pushNamed(AppRouter.importWordbook);
         if (result == true) _initPlan();
       },
       borderRadius: BorderRadius.circular(12),
@@ -455,11 +457,14 @@ class _LearnTabState extends ConsumerState<LearnTab> {
           children: [
             Icon(Icons.add_rounded, size: 14, color: colors.amberInk),
             const SizedBox(width: 3),
-            Text('自定义',
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: colors.amberInk)),
+            Text(
+              '自定义',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: colors.amberInk,
+              ),
+            ),
           ],
         ),
       ),
@@ -570,7 +575,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+            padding: const EdgeInsets.fromLTRB(7, 6, 7, 6),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -584,17 +589,24 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                         color: colors.mintDeep.withValues(alpha: 0.10),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                            color: colors.mintDeep.withValues(alpha: 0.22)),
+                          color: colors.mintDeep.withValues(alpha: 0.22),
+                        ),
                       ),
-                      child: Icon(Icons.auto_awesome,
-                          size: 15, color: colors.mintDeep),
+                      child: Icon(
+                        Icons.auto_awesome,
+                        size: 15,
+                        color: colors.mintDeep,
+                      ),
                     ),
                     const SizedBox(width: 8),
-                    Text('今日计划',
-                        style: TextStyle(
-                            color: colors.ink,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700)),
+                    Text(
+                      '今日计划',
+                      style: TextStyle(
+                        color: colors.ink,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     const Spacer(),
                     // 「每局词数」摘要内联进头部行（原独立一行，省一行高度），点击同样进入计划设置
                     InkWell(
@@ -605,16 +617,25 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                       borderRadius: BorderRadius.circular(8),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 8),
+                          horizontal: 6,
+                          vertical: 8,
+                        ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.view_module_rounded,
-                                size: 13, color: colors.inkSoft),
+                            Icon(
+                              Icons.view_module_rounded,
+                              size: 13,
+                              color: colors.inkSoft,
+                            ),
                             const SizedBox(width: 4),
-                            Text('每局 $_pairCount 对',
-                                style: TextStyle(
-                                    fontSize: 11, color: colors.inkSoft)),
+                            Text(
+                              '每局 $_pairCount 对',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: colors.inkSoft,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -633,10 +654,14 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                           color: colors.mintDeep.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                              color: colors.mintDeep.withValues(alpha: 0.18)),
+                            color: colors.mintDeep.withValues(alpha: 0.18),
+                          ),
                         ),
-                        child: Icon(Icons.tune_rounded,
-                            size: 16, color: colors.mintDeep),
+                        child: Icon(
+                          Icons.tune_rounded,
+                          size: 16,
+                          color: colors.mintDeep,
+                        ),
                       ),
                     ),
                   ],
@@ -646,21 +671,20 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                 Row(
                   children: [
                     Expanded(
-                        child:
-                            _buildUcStat('$_learnedCount', '已学习', false)),
+                      child: _buildUcStat('$_learnedCount', '已学习', false),
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
-                        child:
-                            _buildUcStat('$_masteredCount', '已掌握', true)),
+                      child: _buildUcStat('$_masteredCount', '已掌握', true),
+                    ),
                     const SizedBox(width: 6),
-                    Expanded(
-                        child: _buildUcStat('$dueReview', '待复习', false)),
+                    Expanded(child: _buildUcStat('$dueReview', '待复习', false)),
                   ],
                 ),
                 // 渐变分隔线
                 Container(
                   height: 1,
-                  margin: const EdgeInsets.symmetric(vertical: 6),
+                  margin: const EdgeInsets.symmetric(vertical: 2),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
@@ -683,8 +707,8 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                         cta: learnedDone
                             ? '已完成 ✓'
                             : (newLearned > 0
-                                ? '继续 $newLearned/$newTarget'
-                                : '开始学习 →'),
+                                  ? '继续 $newLearned/$newTarget'
+                                  : '开始学习 →'),
                         isPrimary: !learnedDone,
                         onTap: learnedDone
                             ? null
@@ -752,20 +776,26 @@ class _LearnTabState extends ConsumerState<LearnTab> {
       ),
       child: Column(
         children: [
-          Text(num,
-              style: TextStyle(
-                  fontFamily: AppFonts.display,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: colors.mintDeep,
-                  height: 1,
-                  letterSpacing: -0.5)),
+          Text(
+            num,
+            style: TextStyle(
+              fontFamily: AppFonts.display,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: colors.mintDeep,
+              height: 1,
+              letterSpacing: -0.5,
+            ),
+          ),
           const SizedBox(height: 2),
-          Text(label,
-              style: TextStyle(
-                  fontSize: 10,
-                  color: colors.inkSoft,
-                  fontWeight: FontWeight.w500)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              color: colors.inkSoft,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ],
       ),
     );
@@ -785,15 +815,17 @@ class _LearnTabState extends ConsumerState<LearnTab> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final ctaColor = isPrimary
         ? (isDark
-            ? colors.mintDeep
-            : Color.alphaBlend(
-                Colors.black.withValues(alpha: 0.25), colors.mintDeep))
+              ? colors.mintDeep
+              : Color.alphaBlend(
+                  Colors.black.withValues(alpha: 0.25),
+                  colors.mintDeep,
+                ))
         : colors.inkSoft;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.all(9),
+        padding: const EdgeInsets.fromLTRB(9, 7, 9, 3),
         decoration: BoxDecoration(
           gradient: isPrimary
               ? LinearGradient(
@@ -832,38 +864,50 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                     border: isPrimary
                         ? null
                         : Border.all(
-                            color: colors.mintDeep.withValues(alpha: 0.18)),
+                            color: colors.mintDeep.withValues(alpha: 0.18),
+                          ),
                   ),
-                  child: Icon(icon,
-                      size: 13,
-                      color: isPrimary ? colors.ink : colors.mintDeep),
+                  child: Icon(
+                    icon,
+                    size: 13,
+                    color: isPrimary ? colors.ink : colors.mintDeep,
+                  ),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: colors.ink)),
-                ),
-                Text(cta,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: ctaColor)),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: colors.ink,
+                    ),
+                  ),
+                ),
+                Text(
+                  cta,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: ctaColor,
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 4),
-            Text('$num',
-                style: TextStyle(
-                    fontFamily: AppFonts.display,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: colors.ink,
-                    height: 1,
-                    letterSpacing: -0.8)),
+            const SizedBox(height: 2),
+            Text(
+              '$num',
+              style: TextStyle(
+                fontFamily: AppFonts.display,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: colors.ink,
+                height: 1,
+                letterSpacing: -0.8,
+              ),
+            ),
           ],
         ),
       ),
@@ -890,13 +934,16 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                 final pct = (p * 100).clamp(0, 100).toInt();
                 return Container(
                   margin: const EdgeInsets.fromLTRB(0, 0, 0, 8),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: colors.mintBg,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                        color: colors.mintDeep.withValues(alpha: 0.3)),
+                      color: colors.mintDeep.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -911,11 +958,11 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          p > 0
-                              ? '正在准备离线语音引擎 $pct%（仅需一次）…'
-                              : '正在准备离线语音引擎…',
+                          p > 0 ? '正在准备离线语音引擎 $pct%（仅需一次）…' : '正在准备离线语音引擎…',
                           style: TextStyle(
-                              fontSize: 11, color: colors.mintDeep),
+                            fontSize: 11,
+                            color: colors.mintDeep,
+                          ),
                         ),
                       ),
                     ],
@@ -937,7 +984,9 @@ class _LearnTabState extends ConsumerState<LearnTab> {
       decoration: BoxDecoration(
         color: const Color(0xFFFFF0F0),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE57373).withValues(alpha: 0.4)),
+        border: Border.all(
+          color: const Color(0xFFE57373).withValues(alpha: 0.4),
+        ),
       ),
       child: Row(
         children: [
@@ -955,8 +1004,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
               SherpaTtsEngine.instance.ensureReady();
             },
             child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: const Color(0xFFE57373),
                 borderRadius: BorderRadius.circular(6),
@@ -964,9 +1012,10 @@ class _LearnTabState extends ConsumerState<LearnTab> {
               child: const Text(
                 '重试',
                 style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
               ),
             ),
           ),
@@ -999,7 +1048,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
   Widget _buildWordCard(DailyWord w) {
     final colors = context.appColors;
     return AppCard(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       showShadow: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1012,19 +1061,26 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                   color: colors.mintBg,
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Row(children: [
-                  Icon(Icons.star, size: 11, color: colors.mintDeep),
-                  const SizedBox(width: 3),
-                  Text('每日一词 · 高频考点',
+                child: Row(
+                  children: [
+                    Icon(Icons.star, size: 11, color: colors.mintDeep),
+                    const SizedBox(width: 3),
+                    Text(
+                      '每日一词 · 高频考点',
                       style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: colors.mintDeep)),
-                ]),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: colors.mintDeep,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const Spacer(),
-              Text(_dateLabel(),
-                  style: TextStyle(fontSize: 10, color: colors.inkFaint)),
+              Text(
+                _dateLabel(),
+                style: TextStyle(fontSize: 10, color: colors.inkFaint),
+              ),
               // 「换一个」收进头部行：图标化，省一整行按钮高度
               InkWell(
                 onTap: () async {
@@ -1037,8 +1093,11 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                 borderRadius: BorderRadius.circular(14),
                 child: Padding(
                   padding: const EdgeInsets.all(6),
-                  child: Icon(Icons.refresh_rounded,
-                      size: 16, color: colors.inkSoft),
+                  child: Icon(
+                    Icons.refresh_rounded,
+                    size: 16,
+                    color: colors.inkSoft,
+                  ),
                 ),
               ),
             ],
@@ -1048,13 +1107,20 @@ class _LearnTabState extends ConsumerState<LearnTab> {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(w.word,
-                  style: TextStyle(
-                      fontFamily: AppFonts.display,
-                      fontSize: 22, fontWeight: FontWeight.w800, color: colors.ink)),
+              Text(
+                w.word,
+                style: TextStyle(
+                  fontFamily: AppFonts.display,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: colors.ink,
+                ),
+              ),
               const SizedBox(width: 10),
-              Text(w.phonetic,
-                  style: TextStyle(fontSize: 12, color: colors.inkSoft)),
+              Text(
+                w.phonetic,
+                style: TextStyle(fontSize: 12, color: colors.inkSoft),
+              ),
               const Spacer(),
               SpeakButton(
                 text: w.word,
@@ -1091,25 +1157,36 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                     color: colors.mintBg,
                     shape: BoxShape.circle,
                     border: Border.all(
-                        color: colors.mintDeep.withValues(alpha: 0.25)),
+                      color: colors.mintDeep.withValues(alpha: 0.25),
+                    ),
                   ),
-                  child: Icon(Icons.add_rounded,
-                      size: 16, color: colors.mintDeep),
+                  child: Icon(
+                    Icons.add_rounded,
+                    size: 16,
+                    color: colors.mintDeep,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          Text('${w.pos} ${w.meaning}',
-              style: TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w600, color: colors.mintDeep)),
+          Text(
+            '${w.pos} ${w.meaning}',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: colors.mintDeep,
+            ),
+          ),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: colors.mintBg,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: colors.mintLight.withValues(alpha: 0.4)),
+              border: Border.all(
+                color: colors.mintLight.withValues(alpha: 0.4),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1118,10 +1195,16 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text('"${w.example}"',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: colors.ink, height: 1.6)),
+                      child: Text(
+                        '"${w.example}"',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.ink,
+                          height: 1.6,
+                        ),
+                      ),
                     ),
                     if (w.example.isNotEmpty) ...[
                       const SizedBox(width: 8),
@@ -1137,12 +1220,18 @@ class _LearnTabState extends ConsumerState<LearnTab> {
                 ),
                 const SizedBox(height: 4),
                 // 译文与出处合并为一行区域（限 2 行），节省卡片高度
-                Text(w.source.isEmpty
-                        ? w.exampleTrans
-                        : '${w.exampleTrans}  📝 ${w.source}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: colors.inkSoft, height: 1.6)),
+                Text(
+                  w.source.isEmpty
+                      ? w.exampleTrans
+                      : '${w.exampleTrans}  📝 ${w.source}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colors.inkSoft,
+                    height: 1.6,
+                  ),
+                ),
               ],
             ),
           ),
@@ -1159,11 +1248,7 @@ class _LearnTabState extends ConsumerState<LearnTab> {
     required IconData icon,
     required String label,
   }) {
-    return AppButton(
-      onPressed: onPressed,
-      icon: icon,
-      label: label,
-    );
+    return AppButton(onPressed: onPressed, icon: icon, label: label);
   }
 
   /// 次要 ghost 按钮（描边风格，用于词串烧等次要操作）
@@ -1249,10 +1334,9 @@ class _LearnTabState extends ConsumerState<LearnTab> {
     final storage = ref.read(progressStorageProvider);
     final bookId = ref.read(currentBookIdProvider);
 
-    final learnedCount =
-        recognizedList.length > _dailyTask!.newWords.length
-            ? _dailyTask!.newWords.length
-            : recognizedList.length;
+    final learnedCount = recognizedList.length > _dailyTask!.newWords.length
+        ? _dailyTask!.newWords.length
+        : recognizedList.length;
 
     final updated = <WordProgress>[];
     for (var i = 0; i < learnedCount; i++) {
@@ -1279,9 +1363,9 @@ class _LearnTabState extends ConsumerState<LearnTab> {
 
   void _startReview(BuildContext context) {
     if (_dailyTask == null || _dailyTask!.reviewWords.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('今日无需复习，明天再来吧！')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('今日无需复习，明天再来吧！')));
       return;
     }
     final reviewWordIds = _dailyTask!.reviewWords.map((w) => w.id).toSet();
@@ -1395,10 +1479,7 @@ class _PlanSettingsSheetState extends State<_PlanSettingsSheet> {
             ),
           ),
           const SizedBox(height: 20),
-          Text(
-            '调整学习计划',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+          Text('调整学习计划', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 6),
           Text(
             '每天学习新词数量，复习词由系统自动安排',
@@ -1419,19 +1500,16 @@ class _PlanSettingsSheetState extends State<_PlanSettingsSheet> {
               final selected = count == _selectedNewWords;
               return ChoiceChip(
                 label: count == 0 ? const Text('佛系躺平') : Text('$count 词'),
-              selected: selected,
-              onSelected: (_) => setState(() => _selectedNewWords = count),
-              selectedColor: colors.mintBg,
-              labelStyle: TextStyle(
-                color: selected
-                    ? colors.ink
-                    : colors.inkSoft,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-              ),
-              side: BorderSide(
-                color:
-                    selected ? colors.mintDeep : colors.border,
-              ),
+                selected: selected,
+                onSelected: (_) => setState(() => _selectedNewWords = count),
+                selectedColor: colors.mintBg,
+                labelStyle: TextStyle(
+                  color: selected ? colors.ink : colors.inkSoft,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+                ),
+                side: BorderSide(
+                  color: selected ? colors.mintDeep : colors.border,
+                ),
               );
             }).toList(),
           ),
@@ -1440,15 +1518,13 @@ class _PlanSettingsSheetState extends State<_PlanSettingsSheet> {
           // 自定义滑块
           Row(
             children: [
-              Text('0',
-                  style:
-                      TextStyle(color: colors.inkSoft, fontSize: 12)),
+              Text('0', style: TextStyle(color: colors.inkSoft, fontSize: 12)),
               Expanded(
                 child: SliderTheme(
                   data: SliderThemeData(
                     activeTrackColor: colors.mintDeep,
-                      inactiveTrackColor: colors.mintBg,
-                      thumbColor: colors.mintDeep,
+                    inactiveTrackColor: colors.mintBg,
+                    thumbColor: colors.mintDeep,
                     overlayShape: SliderComponentShape.noOverlay,
                   ),
                   child: Slider(
@@ -1461,9 +1537,7 @@ class _PlanSettingsSheetState extends State<_PlanSettingsSheet> {
                   ),
                 ),
               ),
-              Text('50',
-                  style:
-                      TextStyle(color: colors.inkSoft, fontSize: 12)),
+              Text('50', style: TextStyle(color: colors.inkSoft, fontSize: 12)),
             ],
           ),
           const SizedBox(height: 12),
@@ -1476,9 +1550,9 @@ class _PlanSettingsSheetState extends State<_PlanSettingsSheet> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                    colors.mintDeep.withValues(alpha: 0.08),
-                    colors.mintDeep.withValues(alpha: 0.06),
-                  ],
+                  colors.mintDeep.withValues(alpha: 0.08),
+                  colors.mintDeep.withValues(alpha: 0.06),
+                ],
               ),
               borderRadius: BorderRadius.circular(12),
             ),
@@ -1491,8 +1565,11 @@ class _PlanSettingsSheetState extends State<_PlanSettingsSheet> {
                     color: colors.mintBg,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Icons.schedule_rounded,
-                      size: 16, color: colors.mintDeep),
+                  child: Icon(
+                    Icons.schedule_rounded,
+                    size: 16,
+                    color: colors.mintDeep,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -1501,9 +1578,10 @@ class _PlanSettingsSheetState extends State<_PlanSettingsSheet> {
                         ? '今天就和老朋友叙叙旧，不见新朋友啦🌿'
                         : '预计每天学习 ${(_selectedNewWords * 0.7).round()} 分钟',
                     style: TextStyle(
-                        fontSize: 13,
-                        color: colors.ink,
-                        fontWeight: FontWeight.w500),
+                      fontSize: 13,
+                      color: colors.ink,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
@@ -1531,8 +1609,7 @@ class _PlanSettingsSheetState extends State<_PlanSettingsSheet> {
                     label: '$count对',
                     selected: selected,
                     center: true,
-                    onTap: () =>
-                        setState(() => _selectedPairCount = count),
+                    onTap: () => setState(() => _selectedPairCount = count),
                   ),
                 ),
               );
