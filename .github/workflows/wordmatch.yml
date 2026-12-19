@@ -121,12 +121,15 @@ jobs:
               -storepass temp-ci-signing -keypass temp-ci-signing \
               -alias wordmatch-ci -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=WordMatch CI Test, OU=CI, O=CI, L=CI, S=CI, C=CN"
-            echo "ANDROID_KEY_ALIAS=wordmatch-ci" >> "$GITHUB_ENV"
-            echo "ANDROID_KEY_PASSWORD=temp-ci-signing" >> "$GITHUB_ENV"
-            echo "ANDROID_KEYSTORE_PASSWORD=temp-ci-signing" >> "$GITHUB_ENV"
             echo "SIGN_MODE=ci-test-signing" >> "$GITHUB_ENV"
           fi
+          # 无论走 secrets 分支还是自动生成分支，都统一导出给 Gradle 使用。
+          # 注意：测试分支写 GITHUB_ENV 的变量在当前 step 不可见，
+          # 因此 secrets 分支取注入值，测试分支靠默认值兜底。
           echo "WORLDMATCH_STOREFILE=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+          echo "WORLDMATCH_STOREPASSWORD=${ANDROID_KEYSTORE_PASSWORD:-temp-ci-signing}" >> "$GITHUB_ENV"
+          echo "WORLDMATCH_KEYALIAS=${ANDROID_KEY_ALIAS:-wordmatch-ci}" >> "$GITHUB_ENV"
+          echo "WORLDMATCH_KEYPASSWORD=${ANDROID_KEY_PASSWORD:-temp-ci-signing}" >> "$GITHUB_ENV"
 
       - name: Build APK (release)
         run: flutter build apk --release
